@@ -1,4 +1,4 @@
-const API_BASE_URL = 'YOUR_API_BASE_URL'; 
+const API_BASE_URL = 'http://10.153.128.50:3000';
 
 export interface LoginCredentials {
   email: string;
