@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL } from "../services/authService";
 
-export type UserRole = "admin" | "user" | "judge";
+export type UserRole = "admin" | "volunteer" | "judge";
 
 export interface AuthUser {
   id: string;

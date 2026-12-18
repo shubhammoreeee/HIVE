@@ -44,7 +44,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
         ) : user?.role === 'admin' ? (
           <Stack.Screen name="Admin" component={AdminDashboard} />
-        ) : user?.role === 'user' ? (
+        ) : user?.role === 'volunteer' ? (
           <Stack.Screen name="Volunteer" component={VolunteerDashboard} />
         ) : user?.role === 'judge' ? (
           <Stack.Screen name="Judge" component={JudgeDashboard} />
