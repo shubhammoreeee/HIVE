@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   View,
@@ -34,10 +33,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert(
-        "Missing Fields",
-        "Please enter your email and password."
-      );
+      Alert.alert("Missing Fields", "Please enter your email and password.");
       return;
     }
 
@@ -72,14 +68,14 @@ export default function LoginScreen() {
           role,
         },
         accessToken,
-        refreshToken
+        refreshToken,
       );
     } catch (error) {
       Alert.alert(
         "Login Failed",
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again."
+          : "Something went wrong. Please try again.",
       );
     } finally {
       setIsLoading(false);
@@ -87,10 +83,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={["top", "bottom"]}
-    >
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -109,9 +102,7 @@ export default function LoginScreen() {
 
             {/* Heading */}
             <Text style={styles.heading}>Welcome Back</Text>
-            <Text style={styles.subtitle}>
-              Sign in to continue to HMS
-            </Text>
+            <Text style={styles.subtitle}>Sign in to continue to HMS</Text>
 
             {/* Email */}
             <Text style={styles.label}>Email Address</Text>
@@ -160,26 +151,19 @@ export default function LoginScreen() {
 
             {/* Login Button */}
             <Pressable
-              style={[
-                styles.loginButton,
-                isLoading && styles.disabledButton,
-              ]}
+              style={[styles.loginButton, isLoading && styles.disabledButton]}
               onPress={handleLogin}
               disabled={isLoading}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.loginButtonText}>
-                  Sign In
-                </Text>
+                <Text style={styles.loginButtonText}>Sign In</Text>
               )}
             </Pressable>
 
             {/* Footer */}
-            <Text style={styles.footer}>
-              Hackathon Management System
-            </Text>
+            <Text style={styles.footer}>Hackathon Management System</Text>
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
