@@ -24,16 +24,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/logo.jpeg",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#E6F4FE"
-        }
-      ]
+      "expo-secure-store"
     ]
   }
 }
