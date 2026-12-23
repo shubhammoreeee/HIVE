@@ -1,16 +1,13 @@
-import React from 'react';
-
-import AppProviders from './providers/AppProviders';
-import LoginScreen from '../features/auth/screens/LoginScreen';
-import { AuthProvider } from '../features/auth/context/AuthContext';
-import RootNavigator from 'src/navigation/RootNavigator';
-
+import React from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import BottomTabNavigation from "../navigation/BottomTabNavigator";
+import { ThemeProvider } from "../providers/ThemeProvider";
 export default function App() {
   return (
-    <AppProviders>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </AppProviders>
+    <ThemeProvider>
+    <NavigationContainer>
+      <BottomTabNavigation />
+    </NavigationContainer>
+    </ThemeProvider>
   );
 }

@@ -1,67 +1,78 @@
+import React, {
+  createContext,
+  useContext,
+  useState,
+  ReactNode,
+} from "react";
 
-import React, {createContext,useContext,useState,} from 'react';
-
-import type { ReactNode } from 'react';
-
-export type UserRole = 'admin' | 'user' | 'judge';
-
-export interface AuthUser {
-  id: string;
+interface RegisterData {
   name: string;
   email: string;
-  role: UserRole;
+  password: string;
+  confirmPassword: string;
+  role: string;
 }
+
 interface AuthContextType {
-  user: AuthUser | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  login: (user: AuthUser, token: string) => void;
-  logout: () => void;
+  register: (data: RegisterData) => Promise<void>;
+  loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );
 
-interface AuthProviderProps {
+export const AuthProvider = ({
+  children,
+}: {
   children: ReactNode;
-}
+}) => {
+  const [loading, setLoading] = useState(false);
 
-export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const register = async (data: RegisterData) => {
+    try {
+      setLoading(true);
 
-  const login = (userData: AuthUser, authToken: string) => {
-    setUser(userData);
-    setToken(authToken);
+      const response = await fetch(
+        "YOUR_API_URL/register",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Registration failed");
+      }
+
+      console.log("Registration successful", result);
+
+    } catch (error) {
+      console.error("Registration error:", error);
+      throw error;
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!user && !!token,
-        login,
-        logout,
-      }}
-    >
+  return (                          
+    <AuthContext.Provider value={{ register, loading }}>
       {children}
     </AuthContext.Provider>
   );
-}
+};
 
-export function useAuth() {
+export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used inside AuthProvider");
   }
 
   return context;
-}
+};
