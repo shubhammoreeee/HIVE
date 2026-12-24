@@ -22,6 +22,7 @@ function AccessDeniedScreen() {
 
 export default function RootNavigator() {
   const { isAuthenticated, user, isLoading } = useAuth();
+  const role = user?.role as string | undefined;
 
   if (isLoading) {
     return (
@@ -42,11 +43,11 @@ export default function RootNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
           <Stack.Screen name="Login" component={LoginScreen} />
-        ) : user?.role === 'admin' ? (
+        ) : role === 'admin' ? (
           <Stack.Screen name="Admin" component={AdminDashboard} />
-        ) : user?.role === 'volunteer' ? (
+        ) : role === 'volunteer' ? (
           <Stack.Screen name="Volunteer" component={VolunteerDashboard} />
-        ) : user?.role === 'judge' ? (
+        ) : role === 'judge' ? (
           <Stack.Screen name="Judge" component={JudgeDashboard} />
         ) : (
           <Stack.Screen name="AccessDenied" component={AccessDeniedScreen} />

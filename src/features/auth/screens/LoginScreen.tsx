@@ -50,7 +50,7 @@ export default function LoginScreen() {
 
       const roleMap: Record<string, UserRole> = {
         admin: "admin",
-        volunteer: "volunteer",
+        volunteer: "user",
         judge: "judge",
       };
 
