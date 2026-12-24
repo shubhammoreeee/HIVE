@@ -17,8 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 import { useTheme } from "../../../shared/theme/ThemeProvider";
-import { useAuth, type UserRole } from "../context/AuthContext";
-import { loginUser } from "../services/authService";
+import { useAuth } from "../context/AuthContext";
 
 export default function LoginScreen() {
   const { theme } = useTheme();
@@ -41,35 +40,7 @@ export default function LoginScreen() {
       Keyboard.dismiss();
       setIsLoading(true);
 
-      const response = await loginUser({
-        email: email.trim().toLowerCase(),
-        password,
-      });
-
-      const { user, accessToken, refreshToken } = response.data;
-
-      const roleMap: Record<string, UserRole> = {
-        admin: "admin",
-        volunteer: "volunteer",
-        judge: "judge",
-      };
-
-      const role = roleMap[user.role.toLowerCase()];
-
-      if (!role) {
-        throw new Error("Invalid user role.");
-      }
-
-      await login(
-        {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role,
-        },
-        accessToken,
-        refreshToken,
-      );
+      await login(email.trim().toLowerCase(), password);
     } catch (error) {
       Alert.alert(
         "Login Failed",

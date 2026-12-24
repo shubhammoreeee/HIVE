@@ -1,8 +1,8 @@
-const BASE_URL = "http://YOUR_PC_IP:3000";
+import { API_BASE_URL } from "../../../core/config/env";
 
 export const registerUser = async (userData: any) => {
   const response = await fetch(
-    `${BASE_URL}/auth/register`,
+    `${API_BASE_URL}/auth/register`,
     {
       method: "POST",
       headers: {

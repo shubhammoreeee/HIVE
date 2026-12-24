@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState } from "react";
 
 import {
   View,
@@ -9,320 +9,293 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
-} from 'react-native';
+  ActivityIndicator,
+} from "react-native";
 
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { Picker } from '@react-native-picker/picker';
-import { useTheme } from '../../../providers/ThemeProvider';
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Picker } from "@react-native-picker/picker";
 
+import { useAuth } from "../../auth/context/AuthContext";
+import type { UserRole } from "../../auth/services/authService";
 
-export const RegistrationScreen = ({ navigation }: any) => {
-  const { theme } = useTheme();
+const RegistrationScreen = ({ navigation }: any) => {
+  const { register } = useAuth();
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword ] =useState('');
-  const [role, setRole ] =useState('none');
+  // Form states
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<UserRole | "none">("none");
+
+  // Other states
   const [showPassword, setShowPassword] = useState(false);
-  const roles = ['Admin', 'Judge', 'Volunteer'];
+  const [loading, setLoading] = useState(false);
 
+  // Registration function
+  const handleRegister = async () => {
+    // Empty field validation
+    if (
+      !name.trim() ||
+      !email.trim() ||
+      !password.trim() ||
+      role === "none"
+    ) {
+      Alert.alert("Validation Error", "Please fill all fields");
+      return;
+    }
 
-  const handleRegister = () => {
-  // Check empty fields
-  if (
-    !name.trim() ||
-    !email.trim() ||
-    !password.trim() ||
-    !role.trim()
-  )if (role=="none") {
-    Alert.alert("Error", "Please select a role");
-    return;
-  }
+    // Email validation
+    if (!/\S+@\S+\.\S+/.test(email.trim())) {
+      Alert.alert("Invalid Email", "Please enter a valid email address");
+      return;
+    }
 
-  // Allowed roles
-  const allowedRoles = ["admin", "judge", "volunteer"];
+    // Password validation
+    if (password.length < 6) {
+      Alert.alert(
+        "Weak Password",
+        "Password must be at least 6 characters"
+      );
+      return;
+    }
 
-  // Validate role
-  if (!allowedRoles.includes(role.trim().toLowerCase())) {
-    Alert.alert(
-      "Invalid Role",
-      "Only Admin, Judge and Volunteer roles are allowed!"
-    );
-    return;
-  }
+    try {
+      setLoading(true);
 
-  // Success
-  Alert.alert(
-    "Success",
-    "Registration submitted successfully!"
-  );
-};
+      const response = await register({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        role,
+      });
 
-  
-  
+      Alert.alert(
+        "Registration Successful",
+        response.message || "Your account has been created successfully.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("Login"),
+          },
+        ]
+      );
 
-  
+      // Clear form
+      setName("");
+      setEmail("");
+      setPassword("");
+      setRole("none");
+
+    } catch (error) {
+      Alert.alert(
+        "Registration Failed",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong"
+      );
+
+      console.log("Registration Error:", error);
+
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.colors.background.primary }]}
-    >
-      <ScrollView showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Heading */}
+        <Text style={styles.heading}>Create Account</Text>
 
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.colors.text.primary }]}>
-            Registration
+        <Text style={styles.subtitle}>
+          Register for Hackathon Management System
+        </Text>
+
+        {/* Name */}
+        <Text style={styles.label}>Full Name</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Enter your full name"
+          placeholderTextColor="#999"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+        />
+
+        {/* Email */}
+        <Text style={styles.label}>Email Address</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Enter your email"
+          placeholderTextColor="#999"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        {/* Password */}
+        <Text style={styles.label}>Password</Text>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Enter password"
+          placeholderTextColor="#999"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+        />
+
+        {/* Show / Hide Password */}
+        <TouchableOpacity
+          onPress={() => setShowPassword(!showPassword)}
+        >
+          <Text style={styles.showPassword}>
+            {showPassword ? "Hide Password" : "Show Password"}
           </Text>
+        </TouchableOpacity>
 
-          <Text style={[styles.subtitle, { color: theme.colors.text.secondary }]}>
-            Register for the Hackathon
-          </Text>
-        </View>
+        {/* Role */}
+        <Text style={styles.label}>Select Role</Text>
 
-        <View style={styles.card}>
-
-          <Text style={styles.sectionTitle}> DETAILS </Text>
-
-          <Text style={styles.label}>Full Name</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your full name"
-            value={name}
-            onChangeText={setName}
-          />
-
-          <Text style={styles.label}>Email Address</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-
-          <Text style={styles.label}>Password</Text>
-
-          <View style={styles.passwordContainer}>
-            <TextInput
-              style={styles.passwordInput}
-              placeholder="Enter your password"
-              placeholderTextColor={theme.colors.text.secondary}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleRegister}
-            />
-            <TouchableOpacity
-              style={styles.showPassword}
-              onPress={() => setShowPassword(!showPassword)}
-              hitSlop={10}
-            >
-              <Ionicons
-                name={showPassword ? 'eye-off' : 'eye'}
-                size={21}
-                color={theme.colors.text.secondary}
-              />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.label}>Select Role</Text>
-
-{/* <View style={styles.dropdown}>
-  <Picker 
-    selectedValue={role}
-    onValueChange={(itemValue: string) => setRole(itemValue)}
-  >
-
-    {roles.map((item) => (
-      <Picker.Item
-        key={item}
-        label={item}
-        value={item}
-      />
-    ))}
-  </Picker>
-</View> */}
-<Picker
-  selectedValue={role}
-  onValueChange={(itemValue) => setRole(itemValue)}
->
-  <Picker.Item label="None" value="none" />
-  <Picker.Item label="Admin" value="admin" />
-  <Picker.Item label="Judge" value="judge" />
-  <Picker.Item label="Volunteer" value="volunteer" />
-</Picker>
-
-
-          <TouchableOpacity
-            style={styles.registerButton}
-            onPress={handleRegister}
+        <View style={styles.pickerContainer}>
+          <Picker
+            selectedValue={role}
+            onValueChange={(value: UserRole | "none") =>
+              setRole(value)
+            }
           >
-            <Text style={styles.registerText}>Submit </Text>
-            
-          </TouchableOpacity>
-          
-
+            <Picker.Item label="Select Role" value="none" />
+            <Picker.Item label="Admin" value="admin" />
+            <Picker.Item label="Judge" value="judge" />
+            <Picker.Item label="Volunteer" value="volunteer" />
+          </Picker>
         </View>
+
+        {/* Register Button */}
+        <TouchableOpacity
+          style={[
+            styles.button,
+            loading && styles.disabledButton,
+          ]}
+          onPress={handleRegister}
+          disabled={loading}
+          activeOpacity={0.8}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>
+              Create Account
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {/* Login Navigation */}
+        <TouchableOpacity
+          onPress={() => navigation.navigate("Login")}
+        >
+          <Text style={styles.loginText}>
+            Already have an account? Login
+          </Text>
+        </TouchableOpacity>
+
       </ScrollView>
     </SafeAreaView>
   );
 };
 
+export default RegistrationScreen;
+
+// Styles
 const styles = StyleSheet.create({
   container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 30,
+    flex: 1,
+    backgroundColor: "#f7f7f7",
   },
 
-  header: {
-    marginBottom: 10,
+  content: {
+    padding: 24,
+    paddingTop: 35,
+    paddingBottom: 40,
   },
 
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-  },
-
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111111',
-    marginBottom: 12,
-  },
-
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#111111',
-    marginTop: 15,
+  heading: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#151515",
+    marginBottom: 8,
   },
 
   subtitle: {
-    fontSize: 18,
-    color: '#999999',
-    marginTop: 12,
-    marginBottom: 40,
+    fontSize: 14,
+    color: "#777",
+    marginBottom: 30,
   },
 
   label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333333',
-    marginBottom: 10,
-    marginTop: 10,
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 8,
+    color: "#222",
   },
 
   input: {
-    height: 55,
-    backgroundColor: '#FFFFFF',
+    height: 52,
+    backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 14,
-    paddingHorizontal: 18,
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 15,
-    elevation: 1,
-    width:'100%'
+    borderColor: "#ddd",
+    borderRadius: 10,
+    paddingHorizontal: 15,
+    marginBottom: 18,
+    color: "#111",
   },
 
-  passwordContainer: {
-    width: '100%',
-  },
-
-  passwordInput: {
-    height: 55,
-    backgroundColor: '#FFFFFF',
+  pickerContainer: {
+    backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 14,
-    paddingHorizontal: 18,
-    paddingRight: 50,
-    fontSize: 16,
-    color: '#222222',
-    marginBottom: 15,
-    elevation: 1,
-    width: '100%',
+    borderColor: "#ddd",
+    borderRadius: 10,
+    marginBottom: 25,
   },
 
   showPassword: {
-    position: 'absolute',
-    right: 14,
-    top: 16,
-  },
-
-  roles: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    color: "#fe4d00",
+    textAlign: "right",
+    marginTop: -10,
     marginBottom: 20,
+    fontWeight: "600",
   },
 
-  roleButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 18,
+  button: {
+    height: 52,
+    backgroundColor: "#fe4d00",
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#F05A16',
-    backgroundColor: '#FFFFFF',
+    justifyContent: "center",
+    alignItems: "center",
   },
 
-  selectedRole: {
-    backgroundColor: '#F05A16',
-    borderColor: '#F05A16',
+  disabledButton: {
+    opacity: 0.6,
   },
 
-  roleText: {
-    color: '#F05A16',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
-  selectedText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-
-  registerButton: {
-    backgroundColor: '#F05A16',
-    height: 62,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 25,
-    elevation: 3,
-  },
-
-  registerText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+  buttonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "bold",
   },
 
   loginText: {
-    textAlign: 'center',
-    color: '#F05A16',
-    fontSize: 15,
-    fontWeight: '600',
-    marginTop: 25,
-    marginBottom: 20,
+    textAlign: "center",
+    color: "#fe4d00",
+    marginTop: 22,
+    fontWeight: "600",
   },
-  dropdown: {
-  
-  height: 55,
-  backgroundColor: '#FFFFFF',
-  borderWidth: 1,
-  borderColor: '#E0E0E0',
-  borderRadius: 14,
-  justifyContent: 'center',
-  marginBottom: 15,
-  overflow: 'hidden',
-},
-  
 });

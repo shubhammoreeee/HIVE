@@ -9,218 +9,133 @@ import React, {
 import type { ReactNode } from "react";
 import * as SecureStore from "expo-secure-store";
 
-import { API_BASE_URL } from "../services/authService";
+import {
+  loginUser,
+  registerUser,
+  refreshAuthToken,
+} from "../services/authService";
 
-// User Role
-export type UserRole = "admin" | "volunteer" | "judge";
+import type {
+  AuthUser,
+  RegisterData,
+  UserRole,
+  AuthResponse,
+} from "../services/authService";
 
-// User Interface
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-}
-
-// Register Interface
-interface RegisterData {
-  name: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  role: UserRole;
-}
-
-// Auth Context Interface
 interface AuthContextType {
   user: AuthUser | null;
   token: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-
-  login: (
-    user: AuthUser,
-    token: string,
-    refreshToken: string
-  ) => Promise<void>;
-
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: RegisterData) => Promise<AuthResponse>;
   logout: () => Promise<void>;
-
-  refreshSession: () => Promise<string>;
-
-  register: (data: RegisterData) => Promise<void>;
+  refreshSession: () => Promise<void>;
 }
 
-// Provider Props
-interface AuthProviderProps {
-  children: ReactNode;
-}
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const AuthContext = createContext<AuthContextType | undefined>(
-  undefined
-);
-
-// Clear Stored Session
-async function clearStoredSession() {
-  await SecureStore.deleteItemAsync("authToken");
-  await SecureStore.deleteItemAsync("refreshToken");
-  await SecureStore.deleteItemAsync("authUser");
-}
-
-// Auth Provider
-export const AuthProvider = ({
-  children,
-}: AuthProviderProps) => {
-
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restore Session
   useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        const savedToken = await SecureStore.getItemAsync("authToken");
-        const savedRefreshToken =
-          await SecureStore.getItemAsync("refreshToken");
-        const savedUser = await SecureStore.getItemAsync("authUser");
-
-        if (savedToken && savedRefreshToken && savedUser) {
-          setToken(savedToken);
-          setRefreshToken(savedRefreshToken);
-          setUser(JSON.parse(savedUser));
-        } else {
-          await clearStoredSession();
-        }
-
-      } catch (error) {
-        console.error("Session restoration failed:", error);
-
-        setToken(null);
-        setRefreshToken(null);
-        setUser(null);
-
-        await clearStoredSession();
-
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     restoreSession();
   }, []);
 
-  // Login
-  const login = async (
-    userData: AuthUser,
-    authToken: string,
-    authRefreshToken: string
-  ) => {
+  const restoreSession = async () => {
+    try {
+      const savedToken = await SecureStore.getItemAsync("authToken");
+      const savedRefreshToken = await SecureStore.getItemAsync("refreshToken");
+      const savedUser = await SecureStore.getItemAsync("authUser");
 
-    await Promise.all([
-      SecureStore.setItemAsync("authToken", authToken),
-      SecureStore.setItemAsync("refreshToken", authRefreshToken),
-      SecureStore.setItemAsync("authUser", JSON.stringify(userData)),
-    ]);
+      if (savedToken && savedRefreshToken && savedUser) {
+        const parsedUser: AuthUser = JSON.parse(savedUser);
 
-    setUser(userData);
-    setToken(authToken);
-    setRefreshToken(authRefreshToken);
+        const validRoles: UserRole[] = [
+          "admin",
+          "judge",
+          "volunteer",
+        ];
+
+        if (
+          parsedUser.id &&
+          parsedUser.email &&
+          validRoles.includes(parsedUser.role)
+        ) {
+          setToken(savedToken);
+          setRefreshToken(savedRefreshToken);
+          setUser(parsedUser);
+        }
+      }
+    } catch (error) {
+      console.log("Restore session error:", error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  // Logout
+  // LOGIN
+  const login = async (email: string, password: string) => {
+    const response = await loginUser({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+
+    const {
+      user,
+      accessToken,
+      refreshToken: newRefreshToken,
+    } = response.data;
+
+    await SecureStore.setItemAsync("authToken", accessToken);
+    await SecureStore.setItemAsync("refreshToken", newRefreshToken);
+    await SecureStore.setItemAsync("authUser", JSON.stringify(user));
+
+    setUser(user);
+    setToken(accessToken);
+    setRefreshToken(newRefreshToken);
+  };
+
+  // REGISTER
+  const register = async (data: RegisterData): Promise<AuthResponse> => {
+    const response = await registerUser(data);
+
+    console.log("Registration response:", response);
+
+    return response;
+  };
+
+  // LOGOUT
   const logout = async () => {
     setUser(null);
     setToken(null);
     setRefreshToken(null);
 
-    await clearStoredSession();
+    await SecureStore.deleteItemAsync("authToken");
+    await SecureStore.deleteItemAsync("refreshToken");
+    await SecureStore.deleteItemAsync("authUser");
   };
 
-  // Refresh Session
-  const refreshSession = async (): Promise<string> => {
-
+  // REFRESH TOKEN
+  const refreshSession = async () => {
     if (!refreshToken) {
-      await logout();
-      throw new Error("Please login again.");
+      throw new Error("Refresh token not found");
     }
 
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/refresh`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${refreshToken}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+    const response = await refreshAuthToken(refreshToken);
 
-      const result = await response.json();
+    const newAccessToken = response.data.accessToken;
+    const newRefreshToken = response.data.refreshToken;
 
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Session refresh failed."
-        );
-      }
+    await SecureStore.setItemAsync("authToken", newAccessToken);
+    await SecureStore.setItemAsync("refreshToken", newRefreshToken);
 
-      const {
-        accessToken: newAccessToken,
-        refreshToken: newRefreshToken,
-      } = result.data;
-
-      if (!newAccessToken || !newRefreshToken) {
-        throw new Error("Invalid token response.");
-      }
-
-      await Promise.all([
-        SecureStore.setItemAsync("authToken", newAccessToken),
-        SecureStore.setItemAsync("refreshToken", newRefreshToken),
-      ]);
-
-      setToken(newAccessToken);
-      setRefreshToken(newRefreshToken);
-
-      return newAccessToken;
-
-    } catch (error) {
-      await logout();
-      throw error;
-    }
-  };
-
-  // Register
-  const register = async (data: RegisterData) => {
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/register`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || result.success === false) {
-        throw new Error(
-          result.message || "Registration failed"
-        );
-      }
-
-      console.log("Registration successful", result);
-
-    } catch (error) {
-      console.error("Registration error:", error);
-      throw error;
-    }
+    setToken(newAccessToken);
+    setRefreshToken(newRefreshToken);
   };
 
   return (
@@ -232,9 +147,9 @@ export const AuthProvider = ({
         isAuthenticated: !!user && !!token,
         isLoading,
         login,
+        register,
         logout,
         refreshSession,
-        register,
       }}
     >
       {children}
@@ -242,14 +157,11 @@ export const AuthProvider = ({
   );
 };
 
-// Custom Hook
 export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      "useAuth must be used within AuthProvider"
-    );
+    throw new Error("useAuth must be used inside AuthProvider");
   }
 
   return context;
