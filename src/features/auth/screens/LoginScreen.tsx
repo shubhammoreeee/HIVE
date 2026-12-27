@@ -1,4 +1,6 @@
+
 import React, { useState } from "react";
+
 import {
   View,
   Text,
@@ -13,6 +15,7 @@ import {
   TouchableWithoutFeedback,
   ActivityIndicator,
 } from "react-native";
+
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
@@ -31,22 +34,27 @@ export default function LoginScreen() {
   const styles = getStyles(theme);
 
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      Alert.alert("Missing Fields", "Please enter your email and password.");
+    if (!email.trim() || !password.trim()) {
+      Alert.alert(
+        "Missing Details",
+        "Please enter your email and password."
+      );
       return;
     }
 
-    try {
-      Keyboard.dismiss();
-      setIsLoading(true);
+    Keyboard.dismiss();
+    setIsLoading(true);
 
-      await login(email.trim().toLowerCase(), password);
+    try {
+      await login(email, password);
+      // RootNavigator should automatically display
+      // the appropriate dashboard after authentication.
     } catch (error) {
       Alert.alert(
         "Login Failed",
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again.",
+          : "Something went wrong. Please try again."
       );
     } finally {
       setIsLoading(false);
@@ -54,87 +62,123 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+    <SafeAreaView
+      style={styles.safeArea}
+      edges={["top", "bottom"]}
+    >
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={styles.scrollContainer}
             keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
             keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
           >
             {/* Logo */}
-            <View style={styles.logo}>
+            <View style={styles.logoContainer}>
               <Text style={styles.logoText}>H</Text>
             </View>
 
             {/* Heading */}
-            <Text style={styles.heading}>Welcome Back</Text>
-            <Text style={styles.subtitle}>Sign in to continue to HMS</Text>
+            <View style={styles.headingContainer}>
+              <Text style={styles.title}>Welcome Back</Text>
+              <Text style={styles.subtitle}>
+                Sign in to continue to HIVE
+              </Text>
+            </View>
 
             {/* Email */}
-            <Text style={styles.label}>Email Address</Text>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Email Address</Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your email"
-              placeholderTextColor={theme.colors.text.secondary}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-            />
-
-            {/* Password */}
-            <Text style={styles.label}>Password</Text>
-
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={styles.passwordInput}
-                placeholder="Enter your password"
-                placeholderTextColor={theme.colors.text.secondary}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="done"
-                onSubmitEditing={handleLogin}
-              />
-
-              <Pressable
-                style={styles.showPassword}
-                onPress={() => setShowPassword(!showPassword)}
-                hitSlop={10}
-              >
+              <View style={styles.inputWrapper}>
                 <Ionicons
-                  name={showPassword ? "eye-off" : "eye"}
-                  size={21}
+                  name="mail-outline"
+                  size={20}
                   color={theme.colors.text.secondary}
                 />
-              </Pressable>
+
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your email"
+                  placeholderTextColor={theme.colors.text.secondary}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isLoading}
+                  returnKeyType="next"
+                />
+              </View>
+            </View>
+
+            {/* Password */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Password</Text>
+
+              <View style={styles.inputWrapper}>
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={20}
+                  color={theme.colors.text.secondary}
+                />
+
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your password"
+                  placeholderTextColor={theme.colors.text.secondary}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isLoading}
+                  returnKeyType="done"
+                  onSubmitEditing={handleLogin}
+                />
+
+                <Pressable
+                  onPress={() => setShowPassword(!showPassword)}
+                  hitSlop={10}
+                  disabled={isLoading}
+                >
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={21}
+                    color={theme.colors.text.secondary}
+                  />
+                </Pressable>
+              </View>
             </View>
 
             {/* Login Button */}
             <Pressable
-              style={[styles.loginButton, isLoading && styles.disabledButton]}
+              style={[
+                styles.loginButton,
+                isLoading && styles.disabledButton,
+              ]}
               onPress={handleLogin}
               disabled={isLoading}
             >
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.loginButtonText}>Sign In</Text>
+                <Text style={styles.loginButtonText}>
+                  Sign In
+                </Text>
               )}
             </Pressable>
 
             {/* Footer */}
-            <Text style={styles.footer}>Hackathon Management System</Text>
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>
+                HIVE - Hackathon Management System
+              </Text>
+            </View>
           </ScrollView>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
@@ -146,98 +190,91 @@ const getStyles = (theme: any) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
-      backgroundColor: theme.colors.background.primary,
+      backgroundColor: theme.colors.background,
     },
 
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background.primary,
     },
 
-    content: {
+    scrollContainer: {
       flexGrow: 1,
       justifyContent: "center",
       paddingHorizontal: 28,
-      paddingVertical: 40,
+      paddingVertical: 35,
     },
 
-    logo: {
-      width: 58,
-      height: 58,
-      borderRadius: 16,
-      backgroundColor: theme.colors.primary,
-      alignItems: "center",
+    logoContainer: {
+      width: 75,
+      height: 75,
+      borderRadius: 22,
+      backgroundColor: "#fe4d00",
+      alignSelf: "center",
       justifyContent: "center",
-      marginBottom: 32,
+      alignItems: "center",
+      marginBottom: 28,
     },
 
     logoText: {
       color: "#FFFFFF",
-      fontSize: 26,
+      fontSize: 42,
       fontWeight: "bold",
     },
 
-    heading: {
-      fontSize: 30,
+    headingContainer: {
+      alignItems: "center",
+      marginBottom: 38,
+    },
+
+    title: {
+      fontSize: 28,
       fontWeight: "bold",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       marginBottom: 8,
     },
 
     subtitle: {
-      fontSize: 15,
-      color: theme.colors.text.secondary,
-      marginBottom: 36,
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+    },
+
+    inputContainer: {
+      marginBottom: 22,
     },
 
     label: {
       fontSize: 14,
       fontWeight: "600",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       marginBottom: 9,
     },
 
-    input: {
-      height: 54,
-      borderWidth: 1,
-      borderColor: theme.colors.border.primary,
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      color: theme.colors.text.primary,
-      backgroundColor: theme.colors.background.secondary,
-      fontSize: 15,
-      marginBottom: 22,
-    },
-
-    passwordContainer: {
+    inputWrapper: {
       flexDirection: "row",
       alignItems: "center",
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       borderRadius: 12,
-      backgroundColor: theme.colors.background.secondary,
-      marginBottom: 28,
+      paddingHorizontal: 15,
+      height: 55,
+      backgroundColor: theme.colors.card,
     },
 
-    passwordInput: {
+    input: {
       flex: 1,
-      height: 54,
-      paddingHorizontal: 16,
-      color: theme.colors.text.primary,
+      marginLeft: 12,
       fontSize: 15,
-    },
-
-    showPassword: {
-      paddingHorizontal: 16,
-      paddingVertical: 12,
+      color: theme.colors.text,
+      height: "100%",
     },
 
     loginButton: {
-      height: 54,
-      backgroundColor: theme.colors.primary,
+      height: 55,
+      backgroundColor: "#fe4d00",
       borderRadius: 12,
-      alignItems: "center",
       justifyContent: "center",
+      alignItems: "center",
+      marginTop: 12,
     },
 
     disabledButton: {
@@ -251,9 +288,12 @@ const getStyles = (theme: any) =>
     },
 
     footer: {
-      textAlign: "center",
-      color: theme.colors.text.secondary,
+      alignItems: "center",
+      marginTop: 45,
+    },
+
+    footerText: {
       fontSize: 12,
-      marginTop: 40,
+      color: theme.colors.textSecondary,
     },
   });

@@ -1,7 +1,8 @@
 
-import {API_BASE_URL} from "../../../core/config/env"
+import { API_BASE_URL } from "../../../core/config/env";
 
-export type UserRole = "admin" | "judge" | "volunteer";
+// Keep these role values identical to your backend.
+export type UserRole = "admin" | "user" | "judge";
 
 export interface AuthUser {
   id: string;
@@ -22,9 +23,20 @@ export interface RegisterData {
   role: UserRole;
 }
 
+// General API response
 export interface AuthResponse {
   success: boolean;
   message: string;
+  data?: {
+    user?: AuthUser;
+    accessToken?: string;
+    refreshToken?: string;
+    [key: string]: unknown;
+  };
+}
+
+// Login response: tokens and user are required
+export interface LoginResponse extends AuthResponse {
   data: {
     user: AuthUser;
     accessToken: string;
@@ -32,6 +44,7 @@ export interface AuthResponse {
   };
 }
 
+// Refresh response
 export interface RefreshResponse {
   success: boolean;
   message: string;
@@ -41,6 +54,7 @@ export interface RefreshResponse {
   };
 }
 
+// Reusable API request function
 async function apiRequest<T>(
   endpoint: string,
   method: string,
@@ -48,46 +62,66 @@ async function apiRequest<T>(
   token?: string
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 10000);
 
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      signal: controller.signal,
-    });
+    const response = await fetch(
+      `${API_BASE_URL}${endpoint}`,
+      {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token
+            ? { Authorization: `Bearer ${token}` }
+            : {}),
+        },
+        ...(body !== undefined
+          ? { body: JSON.stringify(body) }
+          : {}),
+        signal: controller.signal,
+      }
+    );
 
     const result = await response.json();
 
     if (!response.ok || result.success !== true) {
-      throw new Error(result.message || `Request failed: ${response.status}`);
+      throw new Error(
+        result.message || `Request failed: ${response.status}`
+      );
     }
 
     return result as T;
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("Server timeout. Check your backend connection.");
+    if (
+      error instanceof Error &&
+      error.name === "AbortError"
+    ) {
+      throw new Error(
+        "Server timeout. Check your backend connection."
+      );
     }
+
     throw error;
   } finally {
     clearTimeout(timeout);
   }
 }
 
+// Login API
 export function loginUser(
   credentials: LoginCredentials
-): Promise<AuthResponse> {
-  return apiRequest<AuthResponse>(
+): Promise<LoginResponse> {
+  return apiRequest<LoginResponse>(
     "/api/auth/login",
     "POST",
     credentials
   );
 }
 
+// Registration API
 export function registerUser(
   registerData: RegisterData
 ): Promise<AuthResponse> {
@@ -98,22 +132,14 @@ export function registerUser(
   );
 }
 
-export async function refreshAuthToken(
+// Refresh token API
+export function refreshAuthToken(
   refreshToken: string
 ): Promise<RefreshResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${refreshToken}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-  const data: RefreshResponse = await response.json();
-
-  if (!response.ok || !data.success) {
-    throw new Error(data.message || "Token refresh failed");
-  }
-
-  return data;
+  return apiRequest<RefreshResponse>(
+    "/api/auth/refresh",
+    "POST",
+    undefined,
+    refreshToken
+  );
 }
