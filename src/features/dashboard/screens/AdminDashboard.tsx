@@ -6,6 +6,7 @@ import React, { useMemo } from "react";
 import {
   View,
   Text,
+  Alert,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -17,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
+import { useAuth } from "../../../features/auth/context/AuthContext";
 
 
 import {
@@ -32,6 +34,31 @@ export default function AdminDashboard() {
   const { width } = useWindowDimensions();
   
   const { theme } = useTheme();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to logout?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await logout();
+            } catch (error) {
+              Alert.alert(
+                "Logout failed",
+                error instanceof Error ? error.message : "Please try again."
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
   
   // Responsive and theme-aware styles
   const styles = useMemo(
@@ -125,6 +152,20 @@ export default function AdminDashboard() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>A</Text>
           </View>
+
+          <TouchableOpacity
+            style={styles.logoutButton}
+            activeOpacity={0.7}
+            onPress={handleLogout}
+            accessibilityRole="button"
+            accessibilityLabel="Logout"
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={22}
+              color={theme.colors.primary}
+            />
+          </TouchableOpacity>
         </View>
 
         {/* HERO SECTION */}
@@ -353,6 +394,18 @@ const createStyles = (theme: Theme, width: number) => {
       color: theme.colors.text.primary,
       fontWeight: "700",
       fontSize: FONT_SIZES.md,
+    },
+
+    logoutButton: {
+      width: RESPONSIVE.scale(38),
+      height: RESPONSIVE.scale(38),
+      alignItems: "center",
+      justifyContent: "center",
+      marginLeft: SPACING.sm,
+      borderRadius: BORDER_RADIUS.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.border.primary,
+      backgroundColor: theme.colors.background.secondary,
     },
 
     // HERO SECTION
