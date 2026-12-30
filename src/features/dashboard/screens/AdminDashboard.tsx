@@ -1,6 +1,4 @@
 
-// @ts-nocheck
-
 import React, { useMemo } from "react";
 
 import {
@@ -18,7 +16,6 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
 
-
 import {
   BORDER_RADIUS,
   FONT_FAMILY,
@@ -27,13 +24,12 @@ import {
   SPACING,
 } from "../../../constants/ui";
 
-export default function AdminDashboard() {
+type IconName = keyof typeof Ionicons.glyphMap;
 
+export default function AdminDashboard() {
   const { width } = useWindowDimensions();
-  
-  const { theme } = useTheme();
-  
-  // Responsive and theme-aware styles
+  const { theme, mode } = useTheme();
+
   const styles = useMemo(
     () => createStyles(theme, width),
     [theme, width]
@@ -41,7 +37,11 @@ export default function AdminDashboard() {
 
   const isTablet = width >= 768;
 
-  const stats = [
+  const stats: {
+    title: string;
+    value: string;
+    icon: IconName;
+  }[] = [
     {
       title: "Participants",
       value: "2,450",
@@ -64,7 +64,10 @@ export default function AdminDashboard() {
     },
   ];
 
-  const actions = [
+  const actions: {
+    title: string;
+    icon: IconName;
+  }[] = [
     { title: "Manage Users", icon: "people-outline" },
     { title: "Manage Events", icon: "calendar-outline" },
     { title: "Manage Judges", icon: "person-outline" },
@@ -73,7 +76,11 @@ export default function AdminDashboard() {
     { title: "View Results", icon: "trophy-outline" },
   ];
 
-  const activities = [
+  const activities: {
+    title: string;
+    time: string;
+    icon: IconName;
+  }[] = [
     {
       title: "New participant registered",
       time: "2 minutes ago",
@@ -98,13 +105,14 @@ export default function AdminDashboard() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar
+        barStyle={mode === "dark" ? "light-content" : "dark-content"}
+      />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-
         {/* HEADER */}
         <View style={styles.header}>
           <Text style={styles.heading}>
@@ -139,7 +147,7 @@ export default function AdminDashboard() {
           />
 
           <Text style={styles.overline}>
-            JOURNEY WEST / HACKATHON COMMAND
+            HIVE / HACKATHON COMMAND
           </Text>
 
           <Text style={styles.welcome}>
@@ -160,10 +168,13 @@ export default function AdminDashboard() {
           {stats.map((item, index) => (
             <View
               key={index}
-              style={styles.statCard}
+              style={[
+                styles.statCard,
+                isTablet && styles.tabletStatCard,
+              ]}
             >
               <Ionicons
-                name={item.icon as any}
+                name={item.icon}
                 size={26}
                 color={theme.colors.primary}
               />
@@ -188,11 +199,14 @@ export default function AdminDashboard() {
           {actions.map((item, index) => (
             <TouchableOpacity
               key={index}
-              style={styles.actionCard}
+              style={[
+                styles.actionCard,
+                isTablet && styles.tabletActionCard,
+              ]}
               activeOpacity={0.7}
             >
               <Ionicons
-                name={item.icon as any}
+                name={item.icon}
                 size={28}
                 color={theme.colors.primary}
               />
@@ -225,7 +239,7 @@ export default function AdminDashboard() {
           >
             <View style={styles.activityIcon}>
               <Ionicons
-                name={item.icon as any}
+                name={item.icon}
                 size={22}
                 color={theme.colors.primary}
               />
@@ -244,7 +258,7 @@ export default function AdminDashboard() {
             <Ionicons
               name="chevron-forward"
               size={20}
-              color={theme.colors.text.secondary}
+              color={theme.colors.textSecondary}
             />
           </TouchableOpacity>
         ))}
@@ -277,7 +291,6 @@ export default function AdminDashboard() {
             75% Registration Progress
           </Text>
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );
@@ -291,12 +304,11 @@ const createStyles = (theme: Theme, width: number) => {
   const isTablet = width >= 768;
 
   return StyleSheet.create({
-
     // MAIN CONTAINER
     container: {
       flex: 1,
       width: "100%",
-      backgroundColor: theme.colors.background.primary,
+      backgroundColor: theme.colors.background,
     },
 
     scrollContent: {
@@ -317,7 +329,7 @@ const createStyles = (theme: Theme, width: number) => {
       justifyContent: "space-between",
       paddingVertical: SPACING.lg,
       borderBottomWidth: 1,
-      borderBottomColor: theme.colors.border.primary,
+      borderBottomColor: theme.colors.border,
     },
 
     heading: {
@@ -340,9 +352,9 @@ const createStyles = (theme: Theme, width: number) => {
       width: RESPONSIVE.scale(38),
       height: RESPONSIVE.scale(38),
       borderRadius: BORDER_RADIUS.xl,
-      backgroundColor: theme.colors.background.tertiary,
+      backgroundColor: theme.colors.surface,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       alignItems: "center",
       justifyContent: "center",
       marginLeft: SPACING.md,
@@ -350,17 +362,17 @@ const createStyles = (theme: Theme, width: number) => {
 
     avatarText: {
       fontFamily: FONT_FAMILY.bold,
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       fontWeight: "700",
       fontSize: FONT_SIZES.md,
     },
 
     // HERO SECTION
     hero: {
-      backgroundColor: theme.colors.background.secondary,
+      backgroundColor: theme.colors.surface,
       borderRadius: BORDER_RADIUS.xl,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       padding: SPACING.xl,
       marginTop: SPACING.xl,
       marginBottom: SPACING.lg,
@@ -380,7 +392,7 @@ const createStyles = (theme: Theme, width: number) => {
       position: "absolute",
       top: SPACING.md,
       right: SPACING.md,
-      opacity: 0.38,
+      opacity: 0.25,
     },
 
     overline: {
@@ -397,11 +409,11 @@ const createStyles = (theme: Theme, width: number) => {
       fontFamily: FONT_FAMILY.bold,
       fontSize: FONT_SIZES.xxl,
       fontWeight: "800",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
     },
 
     subtitle: {
-      color: theme.colors.text.secondary,
+      color: theme.colors.textSecondary,
       marginTop: SPACING.xs,
       fontFamily: FONT_FAMILY.regular,
       fontSize: FONT_SIZES.sm,
@@ -415,16 +427,15 @@ const createStyles = (theme: Theme, width: number) => {
     },
 
     statCard: {
-      width: isTablet ? "23%" : "48%",
-      backgroundColor: theme.colors.background.secondary,
+      width: "48%",
+      backgroundColor: theme.colors.surface,
       padding: SPACING.lg,
       borderRadius: BORDER_RADIUS.lg,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       marginBottom: SPACING.md,
-
       elevation: 3,
-      shadowColor: theme.colors.text.primary,
+      shadowColor: theme.colors.text,
       shadowOpacity: 0.12,
       shadowRadius: 8,
       shadowOffset: {
@@ -433,17 +444,21 @@ const createStyles = (theme: Theme, width: number) => {
       },
     },
 
+    tabletStatCard: {
+      width: "23%",
+    },
+
     statNumber: {
       fontFamily: FONT_FAMILY.bold,
       fontSize: FONT_SIZES.xxl,
       fontWeight: "800",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       marginTop: SPACING.sm,
     },
 
     statLabel: {
       fontFamily: FONT_FAMILY.regular,
-      color: theme.colors.text.secondary,
+      color: theme.colors.textSecondary,
       marginTop: SPACING.xs,
       fontSize: FONT_SIZES.sm,
     },
@@ -453,10 +468,10 @@ const createStyles = (theme: Theme, width: number) => {
       fontFamily: FONT_FAMILY.bold,
       fontSize: FONT_SIZES.lg,
       fontWeight: "700",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       marginTop: SPACING.xl,
       marginBottom: SPACING.md,
-      borderLeftWidth: 2,
+      borderLeftWidth: 3,
       borderLeftColor: theme.colors.primary,
       paddingLeft: SPACING.sm,
     },
@@ -469,18 +484,17 @@ const createStyles = (theme: Theme, width: number) => {
     },
 
     actionCard: {
-      width: isTablet ? "31%" : "48%",
-      backgroundColor: theme.colors.background.secondary,
+      width: "48%",
+      backgroundColor: theme.colors.surface,
       borderRadius: BORDER_RADIUS.lg,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       padding: SPACING.lg,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: SPACING.md,
-
       elevation: 3,
-      shadowColor: theme.colors.text.primary,
+      shadowColor: theme.colors.text,
       shadowOpacity: 0.12,
       shadowRadius: 7,
       shadowOffset: {
@@ -489,9 +503,13 @@ const createStyles = (theme: Theme, width: number) => {
       },
     },
 
+    tabletActionCard: {
+      width: "31%",
+    },
+
     actionText: {
       fontFamily: FONT_FAMILY.medium,
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       fontWeight: "600",
       marginTop: SPACING.sm,
       textAlign: "center",
@@ -513,18 +531,17 @@ const createStyles = (theme: Theme, width: number) => {
     },
 
     activityCard: {
-      backgroundColor: theme.colors.background.secondary,
+      backgroundColor: theme.colors.surface,
       padding: SPACING.md,
       borderRadius: BORDER_RADIUS.lg,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       marginBottom: SPACING.sm,
       flexDirection: "row",
       alignItems: "center",
       gap: SPACING.md,
-
       elevation: 2,
-      shadowColor: theme.colors.text.primary,
+      shadowColor: theme.colors.text,
       shadowOpacity: 0.08,
       shadowRadius: 5,
       shadowOffset: {
@@ -536,9 +553,9 @@ const createStyles = (theme: Theme, width: number) => {
     activityIcon: {
       width: RESPONSIVE.scale(43),
       height: RESPONSIVE.scale(43),
-      backgroundColor: theme.colors.background.tertiary,
+      backgroundColor: theme.colors.background,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       borderRadius: BORDER_RADIUS.lg,
       alignItems: "center",
       justifyContent: "center",
@@ -550,29 +567,28 @@ const createStyles = (theme: Theme, width: number) => {
 
     activityTitle: {
       fontFamily: FONT_FAMILY.medium,
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
       fontWeight: "600",
       fontSize: FONT_SIZES.sm,
     },
 
     activityTime: {
       fontFamily: FONT_FAMILY.regular,
-      color: theme.colors.text.secondary,
+      color: theme.colors.textSecondary,
       fontSize: FONT_SIZES.xs,
       marginTop: SPACING.xs,
     },
 
     // HACKATHON STATUS
     statusCard: {
-      backgroundColor: theme.colors.background.secondary,
+      backgroundColor: theme.colors.surface,
       borderRadius: BORDER_RADIUS.xl,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.border,
       padding: SPACING.lg,
       marginBottom: SPACING.xxl,
-
       elevation: 3,
-      shadowColor: theme.colors.text.primary,
+      shadowColor: theme.colors.text,
       shadowOpacity: 0.12,
       shadowRadius: 8,
       shadowOffset: {
@@ -591,17 +607,17 @@ const createStyles = (theme: Theme, width: number) => {
       fontFamily: FONT_FAMILY.bold,
       fontSize: FONT_SIZES.md,
       fontWeight: "700",
-      color: theme.colors.text.primary,
+      color: theme.colors.text,
     },
 
     liveBadge: {
-      color: theme.colors.success,
-      backgroundColor: theme.colors.background.tertiary,
+      color: theme.colors.primary,
+      backgroundColor: theme.colors.background,
       paddingHorizontal: SPACING.md,
       paddingVertical: SPACING.xs,
       borderRadius: BORDER_RADIUS.lg,
       borderWidth: 1,
-      borderColor: theme.colors.border.primary,
+      borderColor: theme.colors.primary,
       fontFamily: FONT_FAMILY.bold,
       fontWeight: "bold",
       fontSize: FONT_SIZES.xs,
@@ -610,14 +626,14 @@ const createStyles = (theme: Theme, width: number) => {
 
     statusSubtitle: {
       fontFamily: FONT_FAMILY.regular,
-      color: theme.colors.text.secondary,
+      color: theme.colors.textSecondary,
       marginTop: SPACING.sm,
       fontSize: FONT_SIZES.xs,
     },
 
     progressBackground: {
       height: SPACING.sm,
-      backgroundColor: theme.colors.background.tertiary,
+      backgroundColor: theme.colors.border,
       borderRadius: BORDER_RADIUS.md,
       marginTop: SPACING.lg,
       overflow: "hidden",
@@ -637,6 +653,5 @@ const createStyles = (theme: Theme, width: number) => {
       fontWeight: "600",
       marginTop: SPACING.sm,
     },
-
   });
 };

@@ -1,7 +1,5 @@
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
-import { API_BASE_URL } from "../../../core/config/env";
-
-// Keep these role values identical to your backend.
 export type UserRole = "admin" | "user" | "judge";
 
 export interface AuthUser {
@@ -23,38 +21,43 @@ export interface RegisterData {
   role: UserRole;
 }
 
-// General API response
 export interface AuthResponse {
+  user: AuthUser;
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface UpdateProfileData {
+  name?: string;
+  email?: string;
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+}
+
+export interface UpdateProfileResponse {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    updatedAt: string;
+  };
+  accessToken?: string;
+  refreshToken?: string;
+}
+
+interface ApiResponse<T> {
   success: boolean;
   message: string;
-  data?: {
-    user?: AuthUser;
-    accessToken?: string;
-    refreshToken?: string;
-    [key: string]: unknown;
-  };
+  data: T;
 }
 
-// Login response: tokens and user are required
-export interface LoginResponse extends AuthResponse {
-  data: {
-    user: AuthUser;
-    accessToken: string;
-    refreshToken: string;
-  };
+interface RefreshResponse {
+  accessToken: string;
+  refreshToken?: string;
 }
 
-// Refresh response
-export interface RefreshResponse {
-  success: boolean;
-  message: string;
-  data: {
-    accessToken: string;
-    refreshToken: string;
-  };
-}
-
-// Reusable API request function
+// COMMON API REQUEST FUNCTION
 async function apiRequest<T>(
   endpoint: string,
   method: string,
@@ -85,23 +88,21 @@ async function apiRequest<T>(
       }
     );
 
-    const result = await response.json();
+    const result: ApiResponse<T> = await response.json();
 
-    if (!response.ok || result.success !== true) {
+    if (!response.ok || !result.success) {
       throw new Error(
-        result.message || `Request failed: ${response.status}`
+        result.message || "Something went wrong"
       );
     }
 
-    return result as T;
+    return result.data;
   } catch (error) {
     if (
       error instanceof Error &&
       error.name === "AbortError"
     ) {
-      throw new Error(
-        "Server timeout. Check your backend connection."
-      );
+      throw new Error("Request timed out. Please try again.");
     }
 
     throw error;
@@ -110,30 +111,67 @@ async function apiRequest<T>(
   }
 }
 
-// Login API
-export function loginUser(
+// LOGIN
+export async function loginUser(
   credentials: LoginCredentials
-): Promise<LoginResponse> {
-  return apiRequest<LoginResponse>(
+): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>(
     "/api/auth/login",
     "POST",
     credentials
   );
 }
 
-// Registration API
-export function registerUser(
-  registerData: RegisterData
+// REGISTER
+export async function registerUser(
+  data: RegisterData
 ): Promise<AuthResponse> {
   return apiRequest<AuthResponse>(
     "/api/auth/register",
     "POST",
-    registerData
+    data
   );
 }
 
-// Refresh token API
-export function refreshAuthToken(
+// GET CURRENT USER PROFILE
+export async function getCurrentUser(
+  accessToken: string
+): Promise<AuthUser> {
+  return apiRequest<AuthUser>(
+    "/api/users/me",
+    "GET",
+    undefined,
+    accessToken
+  );
+}
+
+// UPDATE CURRENT USER PROFILE
+export async function updateCurrentUser(
+  accessToken: string,
+  profileData: UpdateProfileData
+): Promise<UpdateProfileResponse> {
+  return apiRequest<UpdateProfileResponse>(
+    "/api/users/me",
+    "PATCH",
+    profileData,
+    accessToken
+  );
+}
+
+// DELETE CURRENT USER ACCOUNT
+export async function deleteCurrentUser(
+  accessToken: string
+): Promise<void> {
+  await apiRequest<unknown>(
+    "/api/users/me",
+    "DELETE",
+    undefined,
+    accessToken
+  );
+}
+
+// REFRESH ACCESS TOKEN
+export async function refreshAuthToken(
   refreshToken: string
 ): Promise<RefreshResponse> {
   return apiRequest<RefreshResponse>(
@@ -141,5 +179,17 @@ export function refreshAuthToken(
     "POST",
     undefined,
     refreshToken
+  );
+}
+
+// LOGOUT
+export async function logoutUser(
+  accessToken: string
+): Promise<void> {
+  await apiRequest<unknown>(
+    "/api/auth/logout",
+    "POST",
+    undefined,
+    accessToken
   );
 }

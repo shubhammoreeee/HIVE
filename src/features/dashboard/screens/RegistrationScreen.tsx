@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import { useState } from "react";
 
 import {
   View,
@@ -17,9 +17,11 @@ import { Picker } from "@react-native-picker/picker";
 
 import { useAuth } from "../../auth/context/AuthContext";
 import type { UserRole } from "../../auth/services/authService";
+import { useTheme } from "../../../providers/ThemeProvider";
 
 const RegistrationScreen = ({ navigation }: any) => {
   const { register } = useAuth();
+  const { theme } = useTheme();
 
   // Form states
   const [name, setName] = useState("");
@@ -31,9 +33,10 @@ const RegistrationScreen = ({ navigation }: any) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const styles = getStyles(theme);
+
   // Registration function
   const handleRegister = async () => {
-    // Empty field validation
     if (
       !name.trim() ||
       !email.trim() ||
@@ -46,7 +49,10 @@ const RegistrationScreen = ({ navigation }: any) => {
 
     // Email validation
     if (!/\S+@\S+\.\S+/.test(email.trim())) {
-      Alert.alert("Invalid Email", "Please enter a valid email address");
+      Alert.alert(
+        "Invalid Email",
+        "Please enter a valid email address"
+      );
       return;
     }
 
@@ -62,7 +68,7 @@ const RegistrationScreen = ({ navigation }: any) => {
     try {
       setLoading(true);
 
-      const response = await register({
+      await register({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
@@ -71,7 +77,7 @@ const RegistrationScreen = ({ navigation }: any) => {
 
       Alert.alert(
         "Registration Successful",
-        response.message || "Your account has been created successfully.",
+        "Your account has been created successfully.",
         [
           {
             text: "OK",
@@ -85,6 +91,7 @@ const RegistrationScreen = ({ navigation }: any) => {
       setEmail("");
       setPassword("");
       setRole("none");
+      setShowPassword(false);
 
     } catch (error) {
       Alert.alert(
@@ -109,7 +116,9 @@ const RegistrationScreen = ({ navigation }: any) => {
         showsVerticalScrollIndicator={false}
       >
         {/* Heading */}
-        <Text style={styles.heading}>Create Account</Text>
+        <Text style={styles.heading}>
+          Create Account
+        </Text>
 
         <Text style={styles.subtitle}>
           Register for Hackathon Management System
@@ -121,10 +130,11 @@ const RegistrationScreen = ({ navigation }: any) => {
         <TextInput
           style={styles.input}
           placeholder="Enter your full name"
-          placeholderTextColor="#999"
+          placeholderTextColor={theme.colors.textSecondary}
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
+          editable={!loading}
         />
 
         {/* Email */}
@@ -133,12 +143,13 @@ const RegistrationScreen = ({ navigation }: any) => {
         <TextInput
           style={styles.input}
           placeholder="Enter your email"
-          placeholderTextColor="#999"
+          placeholderTextColor={theme.colors.textSecondary}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!loading}
         />
 
         {/* Password */}
@@ -147,15 +158,19 @@ const RegistrationScreen = ({ navigation }: any) => {
         <TextInput
           style={styles.input}
           placeholder="Enter password"
-          placeholderTextColor="#999"
+          placeholderTextColor={theme.colors.textSecondary}
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!loading}
         />
 
         {/* Show / Hide Password */}
         <TouchableOpacity
           onPress={() => setShowPassword(!showPassword)}
+          disabled={loading}
         >
           <Text style={styles.showPassword}>
             {showPassword ? "Hide Password" : "Show Password"}
@@ -171,11 +186,31 @@ const RegistrationScreen = ({ navigation }: any) => {
             onValueChange={(value: UserRole | "none") =>
               setRole(value)
             }
+            enabled={!loading}
+            style={styles.picker}
+            dropdownIconColor={theme.colors.text}
           >
-            <Picker.Item label="Select Role" value="none" />
-            <Picker.Item label="Admin" value="admin" />
-            <Picker.Item label="Judge" value="judge" />
-            <Picker.Item label="Volunteer" value="volunteer" />
+            <Picker.Item
+              label="Select Role"
+              value="none"
+            />
+
+            <Picker.Item
+              label="Admin"
+              value="admin"
+            />
+
+            <Picker.Item
+              label="Judge"
+              value="judge"
+            />
+
+            {/* Corrected Volunteer Role */}
+            <Picker.Item
+              label="Volunteer"
+              value="volunteer"
+            />
+
           </Picker>
         </View>
 
@@ -190,7 +225,7 @@ const RegistrationScreen = ({ navigation }: any) => {
           activeOpacity={0.8}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#FFFFFF" />
           ) : (
             <Text style={styles.buttonText}>
               Create Account
@@ -201,6 +236,7 @@ const RegistrationScreen = ({ navigation }: any) => {
         {/* Login Navigation */}
         <TouchableOpacity
           onPress={() => navigation.navigate("Login")}
+          disabled={loading}
         >
           <Text style={styles.loginText}>
             Already have an account? Login
@@ -214,88 +250,97 @@ const RegistrationScreen = ({ navigation }: any) => {
 
 export default RegistrationScreen;
 
-// Styles
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f7f7f7",
-  },
+// =====================================
+// STYLES
+// =====================================
 
-  content: {
-    padding: 24,
-    paddingTop: 35,
-    paddingBottom: 40,
-  },
+const getStyles = (theme: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
 
-  heading: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#151515",
-    marginBottom: 8,
-  },
+    content: {
+      padding: 24,
+      paddingTop: 35,
+      paddingBottom: 40,
+    },
 
-  subtitle: {
-    fontSize: 14,
-    color: "#777",
-    marginBottom: 30,
-  },
+    heading: {
+      fontSize: 28,
+      fontWeight: "bold",
+      color: theme.colors.text,
+      marginBottom: 8,
+    },
 
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 8,
-    color: "#222",
-  },
+    subtitle: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+      marginBottom: 30,
+    },
 
-  input: {
-    height: 52,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    marginBottom: 18,
-    color: "#111",
-  },
+    label: {
+      fontSize: 14,
+      fontWeight: "600",
+      marginBottom: 8,
+      color: theme.colors.text,
+    },
 
-  pickerContainer: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 10,
-    marginBottom: 25,
-  },
+    input: {
+      height: 52,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 10,
+      paddingHorizontal: 15,
+      marginBottom: 18,
+      color: theme.colors.text,
+    },
 
-  showPassword: {
-    color: "#fe4d00",
-    textAlign: "right",
-    marginTop: -10,
-    marginBottom: 20,
-    fontWeight: "600",
-  },
+    pickerContainer: {
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 10,
+      marginBottom: 25,
+      overflow: "hidden",
+    },
 
-  button: {
-    height: 52,
-    backgroundColor: "#fe4d00",
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+    picker: {
+      color: theme.colors.text,
+    },
 
-  disabledButton: {
-    opacity: 0.6,
-  },
+    showPassword: {
+      color: theme.colors.primary,
+      textAlign: "right",
+      marginTop: -10,
+      marginBottom: 20,
+      fontWeight: "600",
+    },
 
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
+    button: {
+      height: 52,
+      backgroundColor: theme.colors.primary,
+      borderRadius: 10,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-  loginText: {
-    textAlign: "center",
-    color: "#fe4d00",
-    marginTop: 22,
-    fontWeight: "600",
-  },
-});
+    disabledButton: {
+      opacity: 0.6,
+    },
+
+    buttonText: {
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+
+    loginText: {
+      textAlign: "center",
+      color: theme.colors.primary,
+      marginTop: 22,
+      fontWeight: "600",
+    },
+  });

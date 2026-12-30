@@ -1,6 +1,4 @@
-
 import React, { useState } from "react";
-
 import {
   View,
   Text,
@@ -14,12 +12,11 @@ import {
   Keyboard,
   TouchableWithoutFeedback,
   ActivityIndicator,
+  Image,
 } from "react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-
-import { useTheme } from "../../../shared/theme/ThemeProvider";
+import { useTheme } from "../../../providers/ThemeProvider";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginScreen() {
@@ -46,9 +43,7 @@ export default function LoginScreen() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
-      // RootNavigator should automatically display
-      // the appropriate dashboard after authentication.
+      await login(email.trim(), password);
     } catch (error) {
       Alert.alert(
         "Login Failed",
@@ -62,10 +57,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={styles.safeArea}
-      edges={["top", "bottom"]}
-    >
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -79,7 +71,11 @@ export default function LoginScreen() {
           >
             {/* Logo */}
             <View style={styles.logoContainer}>
-              <Text style={styles.logoText}>H</Text>
+              <Image
+                source={require("../../../../assets/logo.png")}
+                style={styles.logo}
+                resizeMode="contain"
+              />
             </View>
 
             {/* Heading */}
@@ -98,13 +94,13 @@ export default function LoginScreen() {
                 <Ionicons
                   name="mail-outline"
                   size={20}
-                  color={theme.colors.text.secondary}
+                  color={theme.colors.textSecondary}
                 />
 
                 <TextInput
                   style={styles.input}
                   placeholder="Enter your email"
-                  placeholderTextColor={theme.colors.text.secondary}
+                  placeholderTextColor={theme.colors.textSecondary}
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
@@ -124,13 +120,13 @@ export default function LoginScreen() {
                 <Ionicons
                   name="lock-closed-outline"
                   size={20}
-                  color={theme.colors.text.secondary}
+                  color={theme.colors.textSecondary}
                 />
 
                 <TextInput
                   style={styles.input}
                   placeholder="Enter your password"
-                  placeholderTextColor={theme.colors.text.secondary}
+                  placeholderTextColor={theme.colors.textSecondary}
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
@@ -147,9 +143,13 @@ export default function LoginScreen() {
                   disabled={isLoading}
                 >
                   <Ionicons
-                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    name={
+                      showPassword
+                        ? "eye-off-outline"
+                        : "eye-outline"
+                    }
                     size={21}
-                    color={theme.colors.text.secondary}
+                    color={theme.colors.textSecondary}
                   />
                 </Pressable>
               </View>
@@ -167,9 +167,7 @@ export default function LoginScreen() {
               {isLoading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.loginButtonText}>
-                  Sign In
-                </Text>
+                <Text style={styles.loginButtonText}>Sign In</Text>
               )}
             </Pressable>
 
@@ -195,6 +193,7 @@ const getStyles = (theme: any) =>
 
     container: {
       flex: 1,
+      backgroundColor: theme.colors.background,
     },
 
     scrollContainer: {
@@ -205,20 +204,17 @@ const getStyles = (theme: any) =>
     },
 
     logoContainer: {
-      width: 75,
-      height: 75,
-      borderRadius: 22,
-      backgroundColor: "#fe4d00",
+      width: 150,
+      height: 100,
+      borderRadius: 50,
+      overflow: "hidden",
       alignSelf: "center",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 28,
+      marginBottom: 16,
     },
 
-    logoText: {
-      color: "#FFFFFF",
-      fontSize: 42,
-      fontWeight: "bold",
+    logo: {
+      width: "100%",
+      height: "100%",
     },
 
     headingContainer: {
@@ -257,7 +253,7 @@ const getStyles = (theme: any) =>
       borderRadius: 12,
       paddingHorizontal: 15,
       height: 55,
-      backgroundColor: theme.colors.card,
+      backgroundColor: theme.colors.surface,
     },
 
     input: {
@@ -270,7 +266,7 @@ const getStyles = (theme: any) =>
 
     loginButton: {
       height: 55,
-      backgroundColor: "#fe4d00",
+      backgroundColor: theme.colors.primary,
       borderRadius: 12,
       justifyContent: "center",
       alignItems: "center",
