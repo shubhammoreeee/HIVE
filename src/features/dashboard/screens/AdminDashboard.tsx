@@ -1,4 +1,7 @@
-import React, { useMemo } from "react";
+
+import React, { useMemo, useState, useCallback } from "react";
+
+
 
 import {
   View,
@@ -12,9 +15,10 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../auth/context/AuthContext";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
-
+import { useNavigation ,useFocusEffect} from "@react-navigation/native";
 import {
   BORDER_RADIUS,
   FONT_FAMILY,
@@ -27,14 +31,17 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 export default function AdminDashboard() {
   const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
   const { theme, mode } = useTheme();
+  const { user ,token} = useAuth();
+ 
+
 
   const styles = useMemo(
     () => createStyles(theme, width),
     [theme, width]
   );
-
-  const isTablet = width >= 768;
+ 
 
   const stats: {
     title: string;
@@ -46,11 +53,11 @@ export default function AdminDashboard() {
       value: "2,450",
       icon: "people",
     },
-    {
-      title: "Events",
-      value: "12",
-      icon: "calendar",
-    },
+ {
+  title: "Events",
+  value: "10",
+  icon: "calendar",
+},
     {
       title: "Teams",
       value: "85",
@@ -67,12 +74,11 @@ export default function AdminDashboard() {
     title: string;
     icon: IconName;
   }[] = [
-    { title: "Manage Users", icon: "people-outline" },
+    { title: "Manage Volunteer", icon: "people-outline" },
     { title: "Manage Events", icon: "calendar-outline" },
     { title: "Manage Judges", icon: "person-outline" },
     { title: "Manage Teams", icon: "people-circle-outline" },
-    { title: "View Analytics", icon: "bar-chart-outline" },
-    { title: "View Results", icon: "trophy-outline" },
+    
   ];
 
   const activities: {
@@ -101,6 +107,7 @@ export default function AdminDashboard() {
       icon: "calendar-outline",
     },
   ];
+  const navigation = useNavigation<any>();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -145,13 +152,13 @@ export default function AdminDashboard() {
             style={styles.heroSigil}
           />
 
-          <Text style={styles.overline}>
+          {/* <Text style={styles.overline}>
             HIVE / HACKATHON COMMAND
-          </Text>
+          </Text> */}
 
           <Text style={styles.welcome}>
-            Welcome, Admin
-          </Text>
+  Welcome, {user?.name  ||"Admin"}
+</Text>
 
           <Text style={styles.subtitle}>
             Your overview of the journey so far.
@@ -194,102 +201,36 @@ export default function AdminDashboard() {
           Quick Actions
         </Text>
 
-        <View style={styles.actionContainer}>
-          {actions.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[
-                styles.actionCard,
-                isTablet && styles.tabletActionCard,
-              ]}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={item.icon}
-                size={28}
-                color={theme.colors.primary}
-              />
+       <View style={styles.actionContainer}>
+  {actions.map((item, index) => (
+    <TouchableOpacity
+      key={index}
+      style={[
+        styles.actionCard,
+        isTablet && styles.tabletActionCard,
+      ]}
+      onPress={() => {
+        if (item.title === "Manage Events") {
+          navigation.navigate("Events");
+        }
+      }}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={item.icon}
+        size={28}
+        color={theme.colors.primary}
+      />
 
-              <Text style={styles.actionText}>
-                {item.title}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+      <Text style={styles.actionText}>
+        {item.title}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</View>
 
-        {/* RECENT ACTIVITY */}
-        <View style={styles.activityHeader}>
-          <Text style={styles.sectionTitle}>
-            Recent Activity
-          </Text>
+       
 
-          <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.viewAll}>
-              View All
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {activities.map((item, index) => (
-          <TouchableOpacity
-            key={index}
-            style={styles.activityCard}
-            activeOpacity={0.7}
-          >
-            <View style={styles.activityIcon}>
-              <Ionicons
-                name={item.icon}
-                size={22}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.activityContent}>
-              <Text style={styles.activityTitle}>
-                {item.title}
-              </Text>
-
-              <Text style={styles.activityTime}>
-                {item.time}
-              </Text>
-            </View>
-
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={theme.colors.textSecondary}
-            />
-          </TouchableOpacity>
-        ))}
-
-        {/* HACKATHON STATUS */}
-        <Text style={styles.sectionTitle}>
-          Hackathon Status
-        </Text>
-
-        <View style={styles.statusCard}>
-          <View style={styles.statusRow}>
-            <Text style={styles.statusTitle}>
-              CodeCraft 3.0
-            </Text>
-
-            <Text style={styles.liveBadge}>
-              LIVE
-            </Text>
-          </View>
-
-          <Text style={styles.statusSubtitle}>
-            Registration and event management
-          </Text>
-
-          <View style={styles.progressBackground}>
-            <View style={styles.progress} />
-          </View>
-
-          <Text style={styles.progressText}>
-            75% Registration Progress
-          </Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

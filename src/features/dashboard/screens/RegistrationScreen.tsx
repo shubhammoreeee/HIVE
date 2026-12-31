@@ -14,6 +14,7 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Picker } from "@react-native-picker/picker";
+import { Ionicons } from "@expo/vector-icons";
 
 import { useAuth } from "../../auth/context/AuthContext";
 import type { UserRole } from "../../auth/services/authService";
@@ -151,69 +152,73 @@ const RegistrationScreen = ({ navigation }: any) => {
           autoCorrect={false}
           editable={!loading}
         />
+{/* PASSWORD */}
 
-        {/* Password */}
-        <Text style={styles.label}>Password</Text>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Password</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Enter password"
-          placeholderTextColor={theme.colors.textSecondary}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!loading}
-        />
-
-        {/* Show / Hide Password */}
-        <TouchableOpacity
-          onPress={() => setShowPassword(!showPassword)}
-          disabled={loading}
-        >
-          <Text style={styles.showPassword}>
-            {showPassword ? "Hide Password" : "Show Password"}
-          </Text>
-        </TouchableOpacity>
-
-        {/* Role */}
-        <Text style={styles.label}>Select Role</Text>
-
-        <View style={styles.pickerContainer}>
-          <Picker
-            selectedValue={role}
-            onValueChange={(value: UserRole | "none") =>
-              setRole(value)
-            }
-            enabled={!loading}
-            style={styles.picker}
-            dropdownIconColor={theme.colors.text}
-          >
-            <Picker.Item
-              label="Select Role"
-              value="none"
+          <View style={styles.passwordContainer}>
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="Enter password"
+              placeholderTextColor={theme.colors.textSecondary}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
             />
 
-            <Picker.Item
-              label="Admin"
-              value="admin"
-            />
-
-            <Picker.Item
-              label="Judge"
-              value="judge"
-            />
-
-            {/* Corrected Volunteer Role */}
-            <Picker.Item
-              label="Volunteer"
-              value="volunteer"
-            />
-
-          </Picker>
+            <TouchableOpacity
+              style={styles.eyeButton}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              <Ionicons
+                name={showPassword ? "eye-off" : "eye"}
+                size={24}
+                color={theme.colors.primary}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
+        {/* ROLE DROPDOWN */}
 
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Select Role</Text>
+
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={role}
+              onValueChange={(itemValue) => setRole(itemValue)}
+              mode="dropdown"
+              style={styles.picker}
+              dropdownIconColor={theme.colors.text}
+            >
+              <Picker.Item
+                label="Select Role"
+                value=""
+                color={theme.colors.textSecondary}
+              />
+
+              <Picker.Item
+                label="Admin"
+                value="admin"
+                color={theme.colors.text}
+              />
+
+              <Picker.Item
+                label="Judge"
+                value="judge"
+                color={theme.colors.text}
+              />
+
+              <Picker.Item
+                label="Volunteer"
+                value="volunteer"
+                color={theme.colors.text}
+              />
+            </Picker>
+          </View>
+        </View>
         {/* Register Button */}
         <TouchableOpacity
           style={[
@@ -233,16 +238,7 @@ const RegistrationScreen = ({ navigation }: any) => {
           )}
         </TouchableOpacity>
 
-        {/* Login Navigation */}
-        <TouchableOpacity
-          onPress={() => navigation.navigate("Login")}
-          disabled={loading}
-        >
-          <Text style={styles.loginText}>
-            Already have an account? Login
-          </Text>
-        </TouchableOpacity>
-
+        
       </ScrollView>
     </SafeAreaView>
   );
@@ -296,6 +292,34 @@ const getStyles = (theme: any) =>
       paddingHorizontal: 15,
       marginBottom: 18,
       color: theme.colors.text,
+    },
+
+    inputGroup: {
+      marginBottom: 18,
+    },
+
+    passwordContainer: {
+      height: 52,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      borderRadius: 10,
+    },
+
+    passwordInput: {
+      flex: 1,
+      height: "100%",
+      paddingHorizontal: 15,
+      color: theme.colors.text,
+    },
+
+    eyeButton: {
+      height: "100%",
+      width: 52,
+      justifyContent: "center",
+      alignItems: "center",
     },
 
     pickerContainer: {
