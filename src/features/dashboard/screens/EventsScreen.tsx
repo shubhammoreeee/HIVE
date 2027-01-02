@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import {
   View,
@@ -12,6 +12,14 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { useAuth } from "../../auth/context/AuthContext";
+import {
+  createEvent,
+  deleteEvent as deleteEventRequest,
+  getAllEvents,
+  updateEvent as updateEventRequest,
+} from "../api/eventApi";
 
 interface Event {
   id: string;
@@ -20,17 +28,65 @@ interface Event {
 }
 
 export default function EventsScreen() {
-
-  const [events, setEvents] = useState<Event[]>([
-    
-  ]);
+  const navigation = useNavigation<any>();
+  const { token, isLoading: authLoading } = useAuth();
+  const [events, setEvents] = useState<Event[]>([]);
 
   const [eventName, setEventName] = useState("");
   const [teamSize, setTeamSize] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const addEvent = () => {
+  const fetchEvents = useCallback(async () => {
+    if (!token) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await getAllEvents(token);
+      const eventList: Array<{
+        id?: string | number;
+        _id?: string | number;
+        name?: string;
+        maxTeamSize?: number;
+      }> = Array.isArray(response) ? response : [];
+
+      setEvents(
+        eventList
+          .map((event): Event | null => {
+            const id = event.id ?? event._id;
+            if (id === undefined || id === null || !event.name) {
+              return null;
+            }
+
+            return {
+              id: String(id),
+              name: event.name,
+              maxTeamSize: event.maxTeamSize ?? 0,
+            };
+          })
+          .filter((event): event is Event => event !== null)
+      );
+    } catch (error: any) {
+      console.log("Fetch Events Error:", error?.response?.data || error);
+      Alert.alert(
+        "Error",
+        error?.response?.data?.message || "Failed to fetch events"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!authLoading && token) {
+      fetchEvents();
+    }
+  }, [authLoading, fetchEvents, token]);
+
+  const addEvent = async () => {
     if (!eventName.trim() || !teamSize.trim()) {
       Alert.alert("Error", "Please enter all details");
       return;
@@ -41,33 +97,38 @@ export default function EventsScreen() {
       return;
     }
 
-    if (editId) {
-      setEvents(previous =>
-        previous.map(item =>
-          item.id === editId
-            ? {
-                ...item,
-                name: eventName.trim(),
-                maxTeamSize: Number(teamSize),
-              }
-            : item
-        )
-      );
-    } else {
-      setEvents(previous => [
-        ...previous,
-        {
-          id: Date.now().toString(),
-          name: eventName.trim(),
-          maxTeamSize: Number(teamSize),
-        },
-      ]);
+    if (!token) {
+      Alert.alert("Authentication required", "Please sign in and try again.");
+      return;
     }
 
-    setEventName("");
-    setTeamSize("");
-    setEditId(null);
-    setShowForm(false);
+    try {
+      setLoading(true);
+      const payload = {
+        name: eventName.trim(),
+        maxTeamSize: Number(teamSize),
+      };
+
+      if (editId) {
+        await updateEventRequest(editId, payload, token);
+      } else {
+        await createEvent(payload, token);
+      }
+
+      await fetchEvents();
+      setEventName("");
+      setTeamSize("");
+      setEditId(null);
+      setShowForm(false);
+    } catch (error: any) {
+      console.log("Save Event Error:", error?.response?.data || error);
+      Alert.alert(
+        "Error",
+        error?.response?.data?.message || "Unable to save event"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const updateEvent = (item: Event) => {
@@ -86,10 +147,28 @@ export default function EventsScreen() {
         {
           text: "Delete",
           style: "destructive",
-          onPress: () => {
-            setEvents(previous =>
-              previous.filter(item => item.id !== id)
-            );
+          onPress: async () => {
+            if (!token) {
+              Alert.alert(
+                "Authentication required",
+                "Please sign in and try again."
+              );
+              return;
+            }
+
+            try {
+              setLoading(true);
+              await deleteEventRequest(id, token);
+              await fetchEvents();
+            } catch (error: any) {
+              console.log("Delete Event Error:", error?.response?.data || error);
+              Alert.alert(
+                "Error",
+                error?.response?.data?.message || "Unable to delete event"
+              );
+            } finally {
+              setLoading(false);
+            }
           },
         },
       ]
@@ -141,9 +220,14 @@ export default function EventsScreen() {
           <TouchableOpacity
             style={styles.saveButton}
             onPress={addEvent}
+            disabled={loading}
           >
             <Text style={styles.buttonText}>
-              {editId ? "Update Event" : "Save Event"}
+              {loading
+                ? "Saving..."
+                : editId
+                  ? "Update Event"
+                  : "Save Event"}
             </Text>
           </TouchableOpacity>
 
@@ -157,6 +241,10 @@ export default function EventsScreen() {
       )}
 
       <ScrollView showsVerticalScrollIndicator={false}>
+
+        {loading && !showForm && (
+          <Text style={styles.emptyText}>Loading events...</Text>
+        )}
 
         {events.map((item, index) => (
 
@@ -173,6 +261,19 @@ export default function EventsScreen() {
             </View>
 
             <View style={styles.actions}>
+              <TouchableOpacity
+                onPress={() =>
+                  navigation.navigate("Teams", {
+                    eventId: item.id,
+                    eventName: item.name,
+                    openAddTeam: true,
+                  })
+                }
+                style={styles.addTeamButton}
+              >
+                <Ionicons name="people-outline" size={18} color="#fff" />
+                <Text style={styles.addTeamText}>Add Team</Text>
+              </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => updateEvent(item)}
@@ -321,8 +422,23 @@ const styles = StyleSheet.create({
 
   actions: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 20,
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  addTeamButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F4510B",
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+
+  addTeamText: {
+    color: "#fff",
+    marginLeft: 4,
   },
 
   updateButton: {

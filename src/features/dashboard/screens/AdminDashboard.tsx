@@ -16,6 +16,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../auth/context/AuthContext";
+import { getAllEvents } from "../api/eventApi";
+import { getTeamsByEventId } from "../api/teamApi";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
 import { useNavigation ,useFocusEffect} from "@react-navigation/native";
@@ -34,7 +36,8 @@ export default function AdminDashboard() {
   const isTablet = width >= 768;
   const { theme, mode } = useTheme();
   const { user ,token} = useAuth();
- 
+  const [eventCount, setEventCount] = useState<number | null>(null);
+  const [teamCount, setTeamCount] = useState<number | null>(null);
 
 
   const styles = useMemo(
@@ -49,25 +52,37 @@ export default function AdminDashboard() {
     icon: IconName;
   }[] = [
     {
-      title: "Participants",
-      value: "2,450",
+      title: "Volunteers",
+      value: "25",
       icon: "people",
     },
  {
   title: "Events",
-  value: "10",
+      value: eventCount === null ? "-" : String(eventCount),
   icon: "calendar",
 },
     {
       title: "Teams",
-      value: "85",
+      value: teamCount === null ? "-" : String(teamCount),
       icon: "people-circle",
     },
     {
       title: "Judges",
-      value: "24",
+      value: "3",
       icon: "trophy",
     },
+    {
+      title: "Activities",
+      value: "2",
+      icon: "calendar-outline",
+    },
+    {
+      title: "Criteria",
+      value: "5",
+      icon: "list-outline",
+    },
+    
+    
   ];
 
   const actions: {
@@ -75,39 +90,81 @@ export default function AdminDashboard() {
     icon: IconName;
   }[] = [
     { title: "Manage Volunteer", icon: "people-outline" },
-    { title: "Manage Events", icon: "calendar-outline" },
+    { title: "Manage Events", icon: "rocket-outline" },
     { title: "Manage Judges", icon: "person-outline" },
     { title: "Manage Teams", icon: "people-circle-outline" },
+
+    { title: "Manage Criteria", icon : "list-outline" },
+    { title: "Manage Activities", icon: "calendar-outline" }
+    
+    
     
   ];
 
-  const activities: {
-    title: string;
-    time: string;
-    icon: IconName;
-  }[] = [
-    {
-      title: "New participant registered",
-      time: "2 minutes ago",
-      icon: "person-add-outline",
-    },
-    {
-      title: "New team created",
-      time: "10 minutes ago",
-      icon: "people-outline",
-    },
-    {
-      title: "Judge submitted scores",
-      time: "20 minutes ago",
-      icon: "trophy-outline",
-    },
-    {
-      title: "Event details updated",
-      time: "30 minutes ago",
-      icon: "calendar-outline",
-    },
-  ];
+
   const navigation = useNavigation<any>();
+
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const loadDashboardCounts = async () => {
+        if (!token) {
+          setEventCount(null);
+          setTeamCount(null);
+          return;
+        }
+
+        setEventCount(null);
+        setTeamCount(null);
+
+        try {
+          const events = await getAllEvents(token);
+          if (!isActive) {
+            return;
+          }
+          setEventCount(events.length);
+
+          const teamsByEvent = await Promise.all(
+            events.map(async (event) => {
+              const eventId = event.id ?? event._id;
+              if (eventId === undefined || eventId === null) {
+                return [];
+              }
+
+              const response = await getTeamsByEventId(String(eventId), token);
+              const payload = response?.data ?? response;
+              const teams = [
+                payload,
+                payload?.teams,
+                payload?.data,
+                payload?.data?.teams,
+              ].find(Array.isArray);
+
+              return teams ?? [];
+            })
+          );
+
+          if (isActive) {
+            setTeamCount(
+              teamsByEvent.reduce((total, teams) => total + teams.length, 0)
+            );
+          }
+        } catch (error) {
+          console.error("Load Dashboard Counts Error:", error);
+          if (isActive) {
+            setTeamCount(null);
+          }
+        }
+      };
+
+      void loadDashboardCounts();
+
+      return () => {
+        isActive = false;
+      };
+    }, [token])
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -212,6 +269,9 @@ export default function AdminDashboard() {
       onPress={() => {
         if (item.title === "Manage Events") {
           navigation.navigate("Events");
+        }
+        else if (item.title === "Manage Teams") {
+          navigation.navigate("Teams");
         }
       }}
       activeOpacity={0.7}

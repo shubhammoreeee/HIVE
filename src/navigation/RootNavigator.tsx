@@ -12,6 +12,8 @@ import LoginScreen from "../features/auth/screens/LoginScreen";
 import BottomTabNavigation from "../navigation/BottomTabNavigator";
 import EventsScreen from "src/features/dashboard/screens/EventsScreen";
 
+import TeamsScreen from "src/features/dashboard/screens/TeamsScreen";
+
 
 const Stack = createNativeStackNavigator();
 
@@ -68,6 +70,11 @@ export default function RootNavigator() {
     <Stack.Screen
       name="Events"
       component={EventsScreen}
+    />
+    
+    <Stack.Screen
+      name="Teams"
+      component={TeamsScreen}
     />
   </>
 ) : (

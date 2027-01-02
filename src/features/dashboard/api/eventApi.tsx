@@ -11,9 +11,13 @@ export const getAllEvents = async (token?: string) => {
 
     console.log("GET EVENTS RESPONSE:", response.data);
 
-    return Array.isArray(response.data)
+    const eventData = Array.isArray(response.data)
       ? response.data
-      : response.data.events || response.data.data || [];
+      : response.data?.events ??
+        response.data?.data?.events ??
+        response.data?.data;
+
+    return Array.isArray(eventData) ? eventData : [];
 
   } catch (err: any) {
   console.log(
@@ -61,12 +65,18 @@ export const createEvent = async (
 // 4. UPDATE EVENT
 export const updateEvent = async (
   eventId: string,
-  eventData: Record<string, unknown>
+  eventData: Record<string, unknown>,
+  token?: string
 ) => {
   try {
     const response = await api.put(
       `/api/admin/events/${eventId}`,
-      eventData
+      eventData,
+      {
+        headers: token
+          ? { Authorization: `Bearer ${token}` }
+          : {},
+      }
     );
     return response.data;
   } catch (error) {
@@ -76,10 +86,15 @@ export const updateEvent = async (
 };
 
 // 5. DELETE EVENT
-export const deleteEvent = async (eventId: string) => {
+export const deleteEvent = async (eventId: string, token?: string) => {
   try {
     const response = await api.delete(
-      `/api/admin/events/${eventId}`
+      `/api/admin/events/${eventId}`,
+      {
+        headers: token
+          ? { Authorization: `Bearer ${token}` }
+          : {},
+      }
     );
     return response.data;
   } catch (error) {
