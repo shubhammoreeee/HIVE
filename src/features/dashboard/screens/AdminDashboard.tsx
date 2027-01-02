@@ -1,5 +1,7 @@
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useCallback } from "react";
+
+
 
 import {
   View,
@@ -13,9 +15,13 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../auth/context/AuthContext";
+import { getAllEvents } from "../api/eventApi";
+import { getTeamsByEventId } from "../api/teamApi";
+import { getAllVolunteers } from "../api/volunteerAPi";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
-
+import { useNavigation ,useFocusEffect} from "@react-navigation/native";
 import {
   BORDER_RADIUS,
   FONT_FAMILY,
@@ -28,14 +34,19 @@ type IconName = keyof typeof Ionicons.glyphMap;
 
 export default function AdminDashboard() {
   const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
   const { theme, mode } = useTheme();
+  const { user ,token} = useAuth();
+  const [volunteerCount, setVolunteerCount] = useState<number | null>(null);
+  const [eventCount, setEventCount] = useState<number | null>(null);
+  const [teamCount, setTeamCount] = useState<number | null>(null);
+
 
   const styles = useMemo(
     () => createStyles(theme, width),
     [theme, width]
   );
-
-  const isTablet = width >= 768;
+ 
 
   const stats: {
     title: string;
@@ -43,65 +54,133 @@ export default function AdminDashboard() {
     icon: IconName;
   }[] = [
     {
-      title: "Participants",
-      value: "2,450",
+      title: "Volunteers",
+      value: volunteerCount === null ? "-" : String(volunteerCount),
       icon: "people",
     },
-    {
-      title: "Events",
-      value: "12",
-      icon: "calendar",
-    },
+ {
+  title: "Events",
+      value: eventCount === null ? "-" : String(eventCount),
+  icon: "calendar",
+},
     {
       title: "Teams",
-      value: "85",
+      value: teamCount === null ? "-" : String(teamCount),
       icon: "people-circle",
     },
     {
       title: "Judges",
-      value: "24",
+      value: "3",
       icon: "trophy",
     },
+    {
+      title: "Activities",
+      value: "2",
+      icon: "calendar-outline",
+    },
+    {
+      title: "Criteria",
+      value: "5",
+      icon: "list-outline",
+    },
+    
+    
   ];
 
   const actions: {
     title: string;
     icon: IconName;
   }[] = [
-    { title: "Manage Users", icon: "people-outline" },
-    { title: "Manage Events", icon: "calendar-outline" },
+    { title: "Manage Volunteer", icon: "people-outline" },
+    { title: "Manage Events", icon: "rocket-outline" },
     { title: "Manage Judges", icon: "person-outline" },
     { title: "Manage Teams", icon: "people-circle-outline" },
-    { title: "View Analytics", icon: "bar-chart-outline" },
-    { title: "View Results", icon: "trophy-outline" },
+
+    { title: "Manage Criteria", icon : "list-outline" },
+    { title: "Manage Activities", icon: "calendar-outline" }
+    
+    
+    
   ];
 
-  const activities: {
-    title: string;
-    time: string;
-    icon: IconName;
-  }[] = [
-    {
-      title: "New participant registered",
-      time: "2 minutes ago",
-      icon: "person-add-outline",
-    },
-    {
-      title: "New team created",
-      time: "10 minutes ago",
-      icon: "people-outline",
-    },
-    {
-      title: "Judge submitted scores",
-      time: "20 minutes ago",
-      icon: "trophy-outline",
-    },
-    {
-      title: "Event details updated",
-      time: "30 minutes ago",
-      icon: "calendar-outline",
-    },
-  ];
+
+  const navigation = useNavigation<any>();
+
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const loadDashboardCounts = async () => {
+        if (!token) {
+          setVolunteerCount(null);
+          setEventCount(null);
+          setTeamCount(null);
+          return;
+        }
+
+        setVolunteerCount(null);
+        setEventCount(null);
+        setTeamCount(null);
+
+        try {
+          try {
+            const volunteers = await getAllVolunteers(token);
+            if (isActive) {
+              setVolunteerCount(volunteers.length);
+            }
+          } catch (error) {
+            console.error("Load Volunteer Count Error:", error);
+            if (isActive) {
+              setVolunteerCount(null);
+            }
+          }
+
+          const events = await getAllEvents(token);
+          if (!isActive) {
+            return;
+          }
+          setEventCount(events.length);
+
+          const teamsByEvent = await Promise.all(
+            events.map(async (event) => {
+              const eventId = event.id ?? event._id;
+              if (eventId === undefined || eventId === null) {
+                return [];
+              }
+
+              const response = await getTeamsByEventId(String(eventId), token);
+              const payload = response?.data ?? response;
+              const teams = [
+                payload,
+                payload?.teams,
+                payload?.data,
+                payload?.data?.teams,
+              ].find(Array.isArray);
+
+              return teams ?? [];
+            })
+          );
+
+          if (isActive) {
+            setTeamCount(
+              teamsByEvent.reduce((total, teams) => total + teams.length, 0)
+            );
+          }
+        } catch (error) {
+          console.error("Load Dashboard Counts Error:", error);
+          if (isActive) {
+            setTeamCount(null);
+          }
+        }
+      };
+
+      void loadDashboardCounts();
+
+      return () => {
+        isActive = false;
+      };
+    }, [token])
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -146,13 +225,13 @@ export default function AdminDashboard() {
             style={styles.heroSigil}
           />
 
-          <Text style={styles.overline}>
+          {/* <Text style={styles.overline}>
             HIVE / HACKATHON COMMAND
-          </Text>
+          </Text> */}
 
           <Text style={styles.welcome}>
-            Welcome, Admin
-          </Text>
+  Welcome, {user?.name  ||"Admin"}
+</Text>
 
           <Text style={styles.subtitle}>
             Your overview of the journey so far.
@@ -195,102 +274,40 @@ export default function AdminDashboard() {
           Quick Actions
         </Text>
 
-        <View style={styles.actionContainer}>
-          {actions.map((item, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[
-                styles.actionCard,
-                isTablet && styles.tabletActionCard,
-              ]}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={item.icon}
-                size={28}
-                color={theme.colors.primary}
-              />
+       <View style={styles.actionContainer}>
+  {actions.map((item, index) => (
+    <TouchableOpacity
+      key={index}
+      style={[
+        styles.actionCard,
+        isTablet && styles.tabletActionCard,
+      ]}
+      onPress={() => {
+        if (item.title === "Manage Volunteer") {
+          navigation.navigate("Volunteers");
+        } else if (item.title === "Manage Events") {
+          navigation.navigate("Events");
+        } else if (item.title === "Manage Teams") {
+          navigation.navigate("Teams");
+        }
+      }}
+      activeOpacity={0.7}
+    >
+      <Ionicons
+        name={item.icon}
+        size={28}
+        color={theme.colors.primary}
+      />
 
-              <Text style={styles.actionText}>
-                {item.title}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+      <Text style={styles.actionText}>
+        {item.title}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</View>
 
-        {/* RECENT ACTIVITY */}
-        <View style={styles.activityHeader}>
-          <Text style={styles.sectionTitle}>
-            Recent Activity
-          </Text>
+       
 
-          <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.viewAll}>
-              View All
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {activities.map((item, index) => (
-          <TouchableOpacity
-            key={index}
-            style={styles.activityCard}
-            activeOpacity={0.7}
-          >
-            <View style={styles.activityIcon}>
-              <Ionicons
-                name={item.icon}
-                size={22}
-                color={theme.colors.primary}
-              />
-            </View>
-
-            <View style={styles.activityContent}>
-              <Text style={styles.activityTitle}>
-                {item.title}
-              </Text>
-
-              <Text style={styles.activityTime}>
-                {item.time}
-              </Text>
-            </View>
-
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={theme.colors.textSecondary}
-            />
-          </TouchableOpacity>
-        ))}
-
-        {/* HACKATHON STATUS */}
-        <Text style={styles.sectionTitle}>
-          Hackathon Status
-        </Text>
-
-        <View style={styles.statusCard}>
-          <View style={styles.statusRow}>
-            <Text style={styles.statusTitle}>
-              CodeCraft 3.0
-            </Text>
-
-            <Text style={styles.liveBadge}>
-              LIVE
-            </Text>
-          </View>
-
-          <Text style={styles.statusSubtitle}>
-            Registration and event management
-          </Text>
-
-          <View style={styles.progressBackground}>
-            <View style={styles.progress} />
-          </View>
-
-          <Text style={styles.progressText}>
-            75% Registration Progress
-          </Text>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
