@@ -17,7 +17,7 @@ import { Picker } from "@react-native-picker/picker";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useAuth } from "../../auth/context/AuthContext";
-import type { UserRole } from "../../auth/services/authService";
+import type { RegistrationRole } from "../../auth/services/authService";
 import { useTheme } from "../../../providers/ThemeProvider";
 
 const RegistrationScreen = ({ navigation }: any) => {
@@ -28,7 +28,7 @@ const RegistrationScreen = ({ navigation }: any) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole | "none">("none");
+  const [role, setRole] = useState<RegistrationRole | "none">("none");
 
   // Other states
   const [showPassword, setShowPassword] = useState(false);
@@ -78,11 +78,11 @@ const RegistrationScreen = ({ navigation }: any) => {
 
       Alert.alert(
         "Registration Successful",
-        "Your account has been created successfully.",
+        "Volunteer has been registered successfully.",
         [
           {
             text: "OK",
-            onPress: () => navigation.navigate("Login"),
+            onPress: () => navigation.navigate("Volunteers"),
           },
         ]
       );

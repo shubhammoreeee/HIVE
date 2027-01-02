@@ -1,5 +1,7 @@
 
 import { api } from "../../../core/api/baseApi";
+import * as FileSystem from "expo-file-system/legacy";
+import { API_BASE_URL } from "../../../core/config/env";
 
 // Team payload
 export interface TeamPayload {
@@ -101,24 +103,26 @@ export const getTeamsByEventId = async (
   }
 };
 
-// 5. Generate Sample Excel File
-export const generateSampleTeamFile = async (token?: string) => {
-  try {
-    const response = await api.get(
-      "/api/admin/teams/bulk-upload/sample",
-      {
-        responseType: "blob",
-        headers: token
-          ? { Authorization: `Bearer ${token}` }
-          : {},
-      }
-    );
+// 5. Download Sample Excel File
+export const downloadSampleTeamFile = async (
+  destinationUri: string,
+  token?: string
+) => {
+  const response = await FileSystem.downloadAsync(
+    `${API_BASE_URL}/api/admin/teams/bulk-upload/sample`,
+    destinationUri,
+    {
+      headers: token
+        ? { Authorization: `Bearer ${token}` }
+        : {},
+    }
+  );
 
-    return response.data;
-  } catch (error) {
-    console.error("Generate Sample File Error:", error);
-    throw error;
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`Sample file download failed with status ${response.status}`);
   }
+
+  return response;
 };
 
 // 6. Bulk Upload Teams

@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../auth/context/AuthContext";
 import { getAllEvents } from "../api/eventApi";
 import { getTeamsByEventId } from "../api/teamApi";
+import { getAllVolunteers } from "../api/volunteerAPi";
 
 import { useTheme, type Theme } from "../../../providers/ThemeProvider";
 import { useNavigation ,useFocusEffect} from "@react-navigation/native";
@@ -36,6 +37,7 @@ export default function AdminDashboard() {
   const isTablet = width >= 768;
   const { theme, mode } = useTheme();
   const { user ,token} = useAuth();
+  const [volunteerCount, setVolunteerCount] = useState<number | null>(null);
   const [eventCount, setEventCount] = useState<number | null>(null);
   const [teamCount, setTeamCount] = useState<number | null>(null);
 
@@ -53,7 +55,7 @@ export default function AdminDashboard() {
   }[] = [
     {
       title: "Volunteers",
-      value: "25",
+      value: volunteerCount === null ? "-" : String(volunteerCount),
       icon: "people",
     },
  {
@@ -110,15 +112,29 @@ export default function AdminDashboard() {
 
       const loadDashboardCounts = async () => {
         if (!token) {
+          setVolunteerCount(null);
           setEventCount(null);
           setTeamCount(null);
           return;
         }
 
+        setVolunteerCount(null);
         setEventCount(null);
         setTeamCount(null);
 
         try {
+          try {
+            const volunteers = await getAllVolunteers(token);
+            if (isActive) {
+              setVolunteerCount(volunteers.length);
+            }
+          } catch (error) {
+            console.error("Load Volunteer Count Error:", error);
+            if (isActive) {
+              setVolunteerCount(null);
+            }
+          }
+
           const events = await getAllEvents(token);
           if (!isActive) {
             return;
@@ -267,10 +283,11 @@ export default function AdminDashboard() {
         isTablet && styles.tabletActionCard,
       ]}
       onPress={() => {
-        if (item.title === "Manage Events") {
+        if (item.title === "Manage Volunteer") {
+          navigation.navigate("Volunteers");
+        } else if (item.title === "Manage Events") {
           navigation.navigate("Events");
-        }
-        else if (item.title === "Manage Teams") {
+        } else if (item.title === "Manage Teams") {
           navigation.navigate("Teams");
         }
       }}

@@ -10,10 +10,13 @@ import {
   Alert,
   ActivityIndicator,
   Modal,
+  Platform,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import {
   useFocusEffect,
   useNavigation,
@@ -31,7 +34,7 @@ import {
   updateTeam,
   deleteTeam,
   getTeamsByEventId,
-  generateSampleTeamFile,
+  downloadSampleTeamFile,
   bulkUploadTeams,
 } from "../api/teamApi";
 
@@ -451,16 +454,68 @@ export default function TeamsScreen() {
 
   // GENERATE SAMPLE FILE
   const handleSampleFile = async () => {
+    const cacheDirectory = FileSystem.cacheDirectory;
+    if (!cacheDirectory) {
+      Alert.alert("Download failed", "File storage is unavailable on this device.");
+      return;
+    }
+
+    const fileName = `teams_sample_${Date.now()}.xlsx`;
+    const temporaryUri = `${cacheDirectory}${fileName}`;
+
     try {
       setLoading(true);
-      await generateSampleTeamFile(token ?? undefined);
-      Alert.alert(
-        "Success",
-        "Sample file generated. Connect a file download handler to save it."
+      const download = await downloadSampleTeamFile(
+        temporaryUri,
+        token ?? undefined
       );
+
+      if (Platform.OS === "android") {
+        const downloadsUri =
+          FileSystem.StorageAccessFramework.getUriForDirectoryInRoot("Download");
+        const permissions =
+          await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(
+            downloadsUri
+          );
+
+        if (!permissions.granted) {
+          return;
+        }
+
+        const savedFileUri =
+          await FileSystem.StorageAccessFramework.createFileAsync(
+            permissions.directoryUri,
+            fileName.replace(/\.xlsx$/i, ""),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          );
+        const fileContents = await FileSystem.readAsStringAsync(download.uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        await FileSystem.writeAsStringAsync(savedFileUri, fileContents, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        Alert.alert("Download complete", "Sample Excel file saved to the selected folder.");
+      } else if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(download.uri, {
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          dialogTitle: "Save sample Excel file",
+          UTI: "org.openxmlformats.spreadsheetml.sheet",
+        });
+      } else {
+        Alert.alert("Download complete", `File saved to ${download.uri}`);
+      }
     } catch (error: any) {
-      Alert.alert("Error", "Unable to generate sample file");
+      console.error("Download Sample File Error:", error);
+      Alert.alert(
+        "Download failed",
+        error?.response?.data?.message || error?.message || "Unable to download sample file."
+      );
     } finally {
+      await FileSystem.deleteAsync(temporaryUri, { idempotent: true }).catch(
+        (error) => console.warn("Unable to remove temporary sample file:", error)
+      );
       setLoading(false);
     }
   };
@@ -627,7 +682,7 @@ export default function TeamsScreen() {
               color={theme.colors.primary}
             />
             <Text style={styles.outlineText}>
-              Generate Sample Excel
+              Download Sample Excel
             </Text>
           </TouchableOpacity>
 

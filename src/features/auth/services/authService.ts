@@ -1,6 +1,7 @@
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 export type UserRole = "admin" | "user" | "judge";
+export type RegistrationRole = UserRole | "volunteer";
 
 export interface AuthUser {
   id: string;
@@ -18,7 +19,7 @@ export interface RegisterData {
   name: string;
   email: string;
   password: string;
-  role: UserRole;
+  role: RegistrationRole;
 }
 
 export interface AuthResponse {
